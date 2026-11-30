@@ -24,6 +24,7 @@ concurrency:
 # limit TUnit reported.
 env:
   TUNIT_ADAPTIVE_PARALLELISM: "1"
+  TUNIT_ADAPTIVE_MAX_PARALLEL_TESTS: "8"
 
 jobs:
   # Routes the path-specific pull-request legs (model sweep, stress smoke). They run
