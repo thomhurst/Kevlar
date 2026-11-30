@@ -9,7 +9,7 @@ sidebar_label: Stress Tests
 
 Kevlar and [Polly v8](https://github.com/App-vNext/Polly) run the same composed timeout, retry, and circuit-breaker workload under sustained parallel load. Alternating measurement rounds run in a single process, so they use the same GitHub runner while balancing early- and late-run conditions.
 
-*Last updated 2026-11-30 10:39 UTC (commit `7c48e2f`).*
+*Last updated 2026-11-30 18:51 UTC (commit `02586f3`).*
 
 :::note
 Shared CI runners vary. Treat one run as a sustained-load health check, not a universal capacity claim. Compare ratios and allocation behavior, then measure your own workload.
@@ -19,26 +19,26 @@ Shared CI runners vary. Treat one run as a sustained-load health check, not a un
 
 | Scenario | Workers | Library | Throughput | CPU | Allocated | Allocated/op | GC pause | GC collections (0 / 1 / 2) | Process lock contentions |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| Shared timeout → retry → ratio breaker | 1 | Kevlar | 3.43M ops/s | 100% | 8.83 KiB | 0.00 B | 0.00 ms | 0 / 0 / 0 | 1 |
-| Shared timeout → retry → ratio breaker | 1 | Polly | 2.30M ops/s | 100% | 9.23 GiB | 48.00 B | 33.32 ms | 116 / 8 / 0 | 1 |
-| Shared timeout → retry → ratio breaker | 4 | Kevlar | 6.49M ops/s | 398% | 12.00 KiB | 0.00 B | 0.00 ms | 0 / 0 / 0 | 5 |
-| Shared timeout → retry → ratio breaker | 4 | Polly | 2.81M ops/s | 397% | 11.29 GiB | 48.00 B | 50.83 ms | 143 / 8 / 0 | 3.26K |
-| Shared timeout → retry | 4 | Kevlar | 11.64M ops/s | 398% | 10.02 KiB | 0.00 B | 0.00 ms | 0 / 0 / 0 | 1 |
-| Shared timeout → retry | 4 | Polly | 3.43M ops/s | 398% | 6.90 GiB | 24.00 B | 35.50 ms | 88 / 4 / 0 | 420 |
-| Per-worker timeout → retry → ratio breaker | 4 | Kevlar | 8.91M ops/s | 399% | 14.67 KiB | 0.00 B | 0.00 ms | 0 / 0 / 0 | 1 |
-| Per-worker timeout → retry → ratio breaker | 4 | Polly | 3.12M ops/s | 398% | 12.55 GiB | 48.00 B | 59.57 ms | 160 / 8 / 0 | 334 |
-| Shared open breaker — every call rejected | 4 | Kevlar | 20.24M ops/s | 396% | 244.30 GiB | 144.00 B | 616.16 ms | 3187 / 8 / 0 | 0 |
-| Shared open breaker — every call rejected | 4 | Polly | 3.79M ops/s | 395% | 63.60 GiB | 200.00 B | 269.18 ms | 815 / 8 / 0 | 450.48K |
+| Shared timeout → retry → ratio breaker | 1 | Kevlar | 2.74M ops/s | 100% | 7.95 KiB | 0.00 B | 0.00 ms | 0 / 0 / 0 | 0 |
+| Shared timeout → retry → ratio breaker | 1 | Polly | 1.77M ops/s | 100% | 7.13 GiB | 48.00 B | 30.13 ms | 88 / 4 / 0 | 0 |
+| Shared timeout → retry → ratio breaker | 4 | Kevlar | 5.58M ops/s | 396% | 12.84 KiB | 0.00 B | 0.00 ms | 0 / 0 / 0 | 4 |
+| Shared timeout → retry → ratio breaker | 4 | Polly | 2.47M ops/s | 396% | 9.93 GiB | 48.00 B | 55.06 ms | 126 / 8 / 0 | 3.35K |
+| Shared timeout → retry | 4 | Kevlar | 11.22M ops/s | 397% | 10.54 KiB | 0.00 B | 0.00 ms | 0 / 0 / 0 | 1 |
+| Shared timeout → retry | 4 | Polly | 3.06M ops/s | 397% | 6.15 GiB | 24.00 B | 31.37 ms | 76 / 4 / 0 | 654 |
+| Per-worker timeout → retry → ratio breaker | 4 | Kevlar | 7.63M ops/s | 397% | 15.16 KiB | 0.00 B | 0.00 ms | 0 / 0 / 0 | 0 |
+| Per-worker timeout → retry → ratio breaker | 4 | Polly | 2.62M ops/s | 397% | 10.56 GiB | 48.00 B | 60.23 ms | 134 / 8 / 0 | 412 |
+| Shared open breaker — every call rejected | 4 | Kevlar | 13.75M ops/s | 395% | 165.92 GiB | 144.00 B | 657.56 ms | 2164 / 8 / 0 | 0 |
+| Shared open breaker — every call rejected | 4 | Polly | 3.37M ops/s | 389% | 56.49 GiB | 200.00 B | 271.19 ms | 723 / 8 / 0 | 1.06M |
 
 ## Comparisons
 
 | Scenario | Workers | Kevlar / Polly throughput |
 |---|---:|---:|
-| Shared timeout → retry → ratio breaker | 1 | **1.49×** |
-| Shared timeout → retry → ratio breaker | 4 | **2.31×** |
-| Shared timeout → retry | 4 | **3.39×** |
-| Per-worker timeout → retry → ratio breaker | 4 | **2.85×** |
-| Shared open breaker — every call rejected | 4 | **5.33×** |
+| Shared timeout → retry → ratio breaker | 1 | **1.55×** |
+| Shared timeout → retry → ratio breaker | 4 | **2.26×** |
+| Shared timeout → retry | 4 | **3.67×** |
+| Per-worker timeout → retry → ratio breaker | 4 | **2.91×** |
+| Shared open breaker — every call rejected | 4 | **4.08×** |
 
 ## Method
 
@@ -48,7 +48,7 @@ Shared CI runners vary. Treat one run as a sustained-load health check, not a un
 - Timeout/retry isolates pipeline overhead from circuit-breaker shared-state contention.
 - The shared open-breaker scenario trips one breaker for the whole run, so every call measures contended fast-fail rejection.
 - Process-wide CPU, allocation, GC pause, collection, and managed-lock contention counters are captured separately for each phase.
-- Peak working set for the shared process: 144.46 MiB.
+- Peak working set for the shared process: 143.69 MiB.
 
 ## Environment
 
