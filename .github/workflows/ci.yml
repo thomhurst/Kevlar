@@ -18,13 +18,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Lets TUnit raise or lower its parallel test limit from CPU and memory readings instead of a
-# fixed limit. Experimental in TUnit: https://tunit.dev/docs/execution/parallelism#adaptive-parallelism
-# If a suite fails only with this on, rerun it with --maximum-parallel-tests set to the highest
-# limit TUnit reported.
-env:
-  TUNIT_ADAPTIVE_PARALLELISM: "1"
-
 jobs:
   # Routes the path-specific pull-request legs (model sweep, stress smoke). They run
   # inside this workflow so that `CI Passed` can require them; a path filter on a
