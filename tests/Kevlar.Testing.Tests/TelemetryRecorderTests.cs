@@ -261,6 +261,7 @@ public class TelemetryRecorderTests
     }
 
     [Test]
+    [NotInParallel] // TelemetryRecorder observes process-wide events and metrics without a shield-name filter.
     public async Task Waiters_Observe_Concurrent_Records_And_Disposal_Stops_Metrics()
     {
         using var recorder = new TelemetryRecorder();

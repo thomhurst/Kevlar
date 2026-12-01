@@ -343,8 +343,7 @@ public class GrpcServerInterceptorTests
                 case "client":
                     using (var call = Client.ClientStream(cancellationToken: cancellationToken))
                     {
-                        await call.RequestStream.WriteAsync(request);
-                        await call.RequestStream.CompleteAsync();
+                        await WriteRequestAsync(call.RequestStream, request);
                         await call.ResponseAsync;
                     }
 
@@ -352,8 +351,7 @@ public class GrpcServerInterceptorTests
                 case "duplex":
                     using (var call = Client.DuplexStream(cancellationToken: cancellationToken))
                     {
-                        await call.RequestStream.WriteAsync(request);
-                        await call.RequestStream.CompleteAsync();
+                        await WriteRequestAsync(call.RequestStream, request);
                         while (await call.ResponseStream.MoveNext(cancellationToken))
                         {
                         }
@@ -362,6 +360,24 @@ public class GrpcServerInterceptorTests
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(shape));
+            }
+        }
+
+        // The server can finish or reject the call before the client writes. Writing then throws
+        // an RpcException whose status (Cancelled, or even OK) is not the call's. Ignore it: the
+        // response or response stream read after this surfaces the call's real status.
+        private static async Task WriteRequestAsync(IClientStreamWriter<TestRequest> requestStream, TestRequest request)
+        {
+            try
+            {
+                await requestStream.WriteAsync(request);
+                await requestStream.CompleteAsync();
+            }
+            catch (RpcException)
+            {
+            }
+            catch (InvalidOperationException)
+            {
             }
         }
 
