@@ -2,7 +2,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.Testing.Tests;
 
-[NotInParallel]
 public class TelemetryRecorderTests
 {
     [Test]
@@ -29,6 +28,7 @@ public class TelemetryRecorderTests
     }
 
     [Test]
+    [NotInParallel] // TelemetryRecorder observes process-wide events and metrics without a shield-name filter.
     public async Task Records_Typed_Telemetry_Events_Without_Retaining_Context()
     {
         using var recorder = new TelemetryRecorder(captureMetrics: false);
@@ -57,6 +57,7 @@ public class TelemetryRecorderTests
     }
 
     [Test]
+    [NotInParallel] // TelemetryRecorder observes process-wide events and metrics without a shield-name filter.
     public async Task Records_Winning_Primary_And_Cancelled_Hedge_Outcomes()
     {
         using var recorder = new TelemetryRecorder();
@@ -123,6 +124,7 @@ public class TelemetryRecorderTests
     }
 
     [Test]
+    [NotInParallel] // TelemetryRecorder observes process-wide events and metrics without a shield-name filter.
     public async Task Records_Each_Failed_Hedge_Attempt_Without_Changing_The_Final_Exception()
     {
         using var recorder = new TelemetryRecorder(captureMetrics: false);
@@ -148,6 +150,7 @@ public class TelemetryRecorderTests
     }
 
     [Test]
+    [NotInParallel] // TelemetryRecorder observes process-wide events and metrics without a shield-name filter.
     public async Task Records_Metrics_With_Documented_Attributes()
     {
         using var recorder = new TelemetryRecorder();
@@ -170,6 +173,7 @@ public class TelemetryRecorderTests
 
 #if NET9_0_OR_GREATER
     [Test]
+    [NotInParallel] // TelemetryRecorder observes process-wide events and metrics without a shield-name filter.
     public async Task Metric_Wait_Collects_Observable_Gauges()
     {
         using var recorder = new TelemetryRecorder();
@@ -395,6 +399,7 @@ public class TelemetryRecorderTests
     }
 
     [Test]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Records_Callback_Errors_From_Diagnostics()
     {
         using var recorder = new TelemetryRecorder(
@@ -419,6 +424,7 @@ public class TelemetryRecorderTests
     }
 
     [Test]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Callback_Error_Capture_Is_Opt_In()
     {
         using var unrelated = new TelemetryRecorder(captureMetrics: false);

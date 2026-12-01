@@ -263,7 +263,7 @@ public class ChaosStrategyTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Fault_Telemetry_Uses_The_Injected_Exception()
     {
         var injected = new TestException("injected");
@@ -687,7 +687,6 @@ public class ChaosStrategyTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Metrics_Distinguish_Every_Injection_Kind()
     {
         var prefix = $"chaos-metrics-{Guid.NewGuid():N}";
@@ -830,7 +829,6 @@ public class ChaosStrategyTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Injection_Callback_Failure_Does_Not_Replace_The_Outcome()
     {
         var injected = new TestException("callback");

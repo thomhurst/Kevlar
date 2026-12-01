@@ -13,7 +13,7 @@ namespace Kevlar.Extensions.Logging.Tests;
 public class IntegrationTests
 {
     [Test]
-    [NotInParallel]
+    [NotInParallel("HttpReplaySuppression")] // Global listeners count attempts_suppressed, which only these tests emit.
     public async Task NonReplayable_Request_Reports_Suppressed_Attempts()
     {
         var logs = new FakeLoggerProvider();
@@ -62,13 +62,13 @@ public class IntegrationTests
     }
 
     [Test]
+    [NotInParallel("HttpReplaySuppression")] // Global listeners count attempts_suppressed, which only these tests emit.
     [Arguments("POST", false, false)]
     [Arguments("POST", false, true)]
     [Arguments("PUT", true, false)]
     [Arguments("PUT", true, true)]
     [Arguments("DELETE", true, false)]
     [Arguments("DELETE", true, true)]
-    [NotInParallel]
     public async Task Unsafe_Method_Suppression_Exposes_Default_Levels(string method, bool narrowMethods, bool demoteSuppression)
     {
         var logs = new FakeLoggerProvider();
@@ -135,7 +135,7 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel("HttpReplaySuppression")] // Global listeners count attempts_suppressed, which only these tests emit.
     public async Task Unsafe_Method_Guidance_Survives_Severity_Override()
     {
         var logs = new FakeLoggerProvider();
@@ -164,7 +164,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Applies_To_Named_And_Reloading_Shields()
     {
         var logs = new FakeLoggerProvider();
@@ -199,7 +198,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Applies_To_Options_Reloading_Shields()
     {
         var logs = new FakeLoggerProvider();
@@ -231,7 +229,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Standard_Shield_Logs_Request_Without_Query_Secrets()
     {
         var logs = new FakeLoggerProvider();
@@ -268,7 +265,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Decorates_PerRequest_Selected_Shields()
     {
         var logs = new FakeLoggerProvider();
@@ -292,7 +288,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Decorates_Partition_Selected_Shields()
     {
         var logs = new FakeLoggerProvider();
@@ -318,7 +313,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Does_Not_Decorate_Di_Shields_Twice()
     {
         var logs = new FakeLoggerProvider();
@@ -353,7 +347,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Decorates_Direct_Request_Shield()
     {
         var logs = new FakeLoggerProvider();
@@ -379,7 +372,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Decorates_Standard_Hedge_Endpoint_Shields()
     {
         var logs = new FakeLoggerProvider();
@@ -412,7 +404,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Does_Not_Redecorate_Outer_Transparent_Shields()
     {
         var logs = new FakeLoggerProvider();
@@ -441,7 +432,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Decorates_Runtime_Registry_Shields()
     {
         var logs = new FakeLoggerProvider();
@@ -472,7 +462,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Does_Not_Redecorate_Repeated_Composition()
     {
         var logs = new FakeLoggerProvider();
@@ -495,7 +484,6 @@ public class IntegrationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task AddKevlarLogging_Shares_Rate_Limit_Across_Decorated_Shields()
     {
         var logs = new FakeLoggerProvider();

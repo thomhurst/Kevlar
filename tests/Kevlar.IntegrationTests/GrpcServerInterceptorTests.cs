@@ -10,7 +10,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.IntegrationTests;
 
-[NotInParallel]
 public class GrpcServerInterceptorTests
 {
     [Test]

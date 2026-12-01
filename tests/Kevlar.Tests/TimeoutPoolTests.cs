@@ -2,7 +2,6 @@ using Kevlar.Internal;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class TimeoutPoolTests
 {
     [Test]

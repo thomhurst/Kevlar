@@ -831,7 +831,6 @@ public class HedgingActionGeneratorTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Detached_Original_Action_Keeps_Attempt_Context_Leased()
     {
         var originalStarted = new TaskCompletionSource(
@@ -937,7 +936,7 @@ public class HedgingActionGeneratorTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     [Arguments(false)]
     [Arguments(true)]
     public async Task Original_Action_Releases_Contexts_When_Property_Merge_Throws(
