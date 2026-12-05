@@ -68,7 +68,7 @@ public class CircuitBreakerDynamicOptionsTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // TryStartNoGCRegion is process-wide; other tests' allocations or GC.Collect end the region.
     public async Task BreakDurationGenerator_Typed_Result_Not_Boxed()
     {
         var originalLatencyMode = GCSettings.LatencyMode;
@@ -91,7 +91,7 @@ public class CircuitBreakerDynamicOptionsTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // TryStartNoGCRegion is process-wide; other tests' allocations or GC.Collect end the region.
     public async Task BreakDurationGenerator_Untyped_Result_Boxing_Exceeds_Typed_Budget()
     {
         var originalLatencyMode = GCSettings.LatencyMode;
@@ -113,7 +113,7 @@ public class CircuitBreakerDynamicOptionsTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // TryStartNoGCRegion is process-wide; other tests' allocations or GC.Collect end the region.
     public async Task BreakDurationGenerator_Allocation_Measurement_Restores_GC_After_Callback_Failure()
     {
         var originalLatencyMode = GCSettings.LatencyMode;

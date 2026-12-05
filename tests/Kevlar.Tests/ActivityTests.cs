@@ -3,10 +3,10 @@ using System.Diagnostics;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class ActivityTests
 {
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     [Arguments("async")]
     [Arguments("async-state")]
     [Arguments("async-outcome")]
@@ -49,6 +49,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Pending_Executions_Restore_Caller_Activity_And_Are_Siblings()
     {
         using var capture = new Capture();
@@ -75,6 +76,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     [Arguments(false)]
     [Arguments(true)]
     public async Task Nested_Context_Executions_Have_Parent_Child_Spans(bool synchronous)
@@ -97,6 +99,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Async_Retry_Creates_Attempt_Children_And_Records_Recovery()
     {
         using var capture = new Capture();
@@ -129,6 +132,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Concurrent_Hedge_Attempts_Are_Siblings_And_Loser_Cancellation_Is_Recorded()
     {
         using var capture = new Capture();
@@ -153,6 +157,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Generated_Hedge_Action_Is_Inside_An_Attempt_Span()
     {
         using var capture = new Capture();
@@ -179,6 +184,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     [Arguments(false)]
     [Arguments(true)]
     public async Task Failed_And_PreCancelled_Outcomes_Are_Recorded(bool cancelled)
@@ -201,6 +207,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Circuit_And_Timeout_Events_Are_Recorded_On_Execution()
     {
         using var capture = new Capture();
@@ -219,6 +226,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     [Arguments(ActivitySamplingResult.None)]
     [Arguments(ActivitySamplingResult.PropagationData)]
     [Arguments(ActivitySamplingResult.AllData)]
@@ -238,6 +246,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel("KevlarActivityListener")] // Needs no Kevlar ActivityListener registered.
     public async Task Without_Listener_Delegate_Keeps_Application_Activity()
     {
         using var parent = new Activity("application").Start();
@@ -252,6 +261,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel("KevlarActivityListener")] // Registers a Kevlar ActivityListener.
     [Arguments("sample")]
     [Arguments("start")]
     [Arguments("stop")]
@@ -285,6 +295,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Result_Fallback_Records_Event_Without_Exposing_Result()
     {
         using var capture = new Capture();
@@ -298,6 +309,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Events_Inside_An_Application_Child_Enrich_The_Kevlar_Ancestor()
     {
         using var capture = new Capture();
@@ -318,6 +330,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Context_Initializer_Exception_Closes_The_Execution_Span()
     {
         using var capture = new Capture();
@@ -338,6 +351,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Names_Are_Bounded_Without_Splitting_Surrogate_Pairs()
     {
         using var capture = new Capture();
@@ -348,6 +362,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Synchronous_Failure_Preserves_Exception_And_Restores_Parent()
     {
         using var capture = new Capture();
@@ -368,6 +383,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Disposing_The_Last_Listener_Restores_Untraced_Execution()
     {
         using (var capture = new Capture())
@@ -382,6 +398,7 @@ public class ActivityTests
     }
 
     [Test]
+    [NotInParallel] // Captures every Kevlar span in the process.
     public async Task Attempt_Telemetry_Remains_Available_Without_Duplicate_Span_Events()
     {
         using var capture = new Capture();

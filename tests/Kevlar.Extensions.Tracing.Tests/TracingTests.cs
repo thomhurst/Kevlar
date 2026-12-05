@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Kevlar.Extensions.Tracing.Tests;
 
-[NotInParallel]
+[NotInParallel("KevlarTracing")] // Every KevlarTracing.Listen subscription enriches every test's current activity.
 public class TracingTests
 {
     [Test]

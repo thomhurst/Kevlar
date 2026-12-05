@@ -9,7 +9,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.Chaos.Tests;
 
-[NotInParallel]
 public class DocsConsistencyTests
 {
     [Test]

@@ -369,7 +369,6 @@ public class PartitionedShieldTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Publication_Expiration_Callback_Can_Await_Cold_Lookup()
     {
         var timeProvider = new FakeTimeProvider();

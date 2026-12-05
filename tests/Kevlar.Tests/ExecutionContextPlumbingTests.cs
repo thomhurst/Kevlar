@@ -4,7 +4,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class ExecutionContextPlumbingTests
 {
     [Test]
@@ -30,6 +29,7 @@ public class ExecutionContextPlumbingTests
     }
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task Synchronous_Context_Action_Failure_Returns_The_Exact_Context_Clean()
     {
         var key = new KevlarKey<string>("dirty");
@@ -63,6 +63,7 @@ public class ExecutionContextPlumbingTests
     }
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task Returning_Context_Clears_A_Large_Property_Bag()
     {
         var keys = Enumerable.Range(0, 40)

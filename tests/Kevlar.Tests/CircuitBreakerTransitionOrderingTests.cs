@@ -295,7 +295,7 @@ public class CircuitBreakerTransitionOrderingTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Its MeterListener throws on every isolation in the process.
     public async Task Throwing_Metrics_Listener_Does_Not_Stall_Later_Transitions()
     {
         var monitor = new CircuitBreakerMonitor();
@@ -552,7 +552,6 @@ public class CircuitBreakerTransitionOrderingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Attaching_Telemetry_Prunes_Collected_Listeners()
     {
         var core = new CircuitBreakerCore(

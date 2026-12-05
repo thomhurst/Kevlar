@@ -6,7 +6,7 @@ namespace Kevlar.Tests;
 public class CallbackFailureTests
 {
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Public_HandlingClause_Reports_Explicit_Evaluation_Metadata()
     {
         const int attemptNumber = 3;
@@ -34,7 +34,7 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     [Arguments(false)]
     [Arguments(true)]
     public async Task Throwing_Handling_Predicate_Is_Reported_Without_Replacing_The_Outcome(
@@ -76,7 +76,7 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     [Arguments(false)]
     [Arguments(true)]
     public async Task Throwing_Result_Predicate_Is_Reported_Without_Replacing_The_Result(
@@ -118,7 +118,7 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Throwing_Callback_Is_Reported_Without_Changing_Successful_Outcome()
     {
         var callbackFailure = new IOException("callback");
@@ -161,7 +161,7 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Faulted_Async_Callback_Is_Awaited_And_Does_Not_Replace_Failed_Outcome()
     {
         var operationFailure = new HttpRequestException("operation");
@@ -197,7 +197,6 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Sync_Execute_Preserves_Result_When_Callback_Throws()
     {
         var attempts = 0;
@@ -216,7 +215,7 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Sync_Execute_Reports_Synchronously_Faulted_Hook_Without_Changing_Result()
     {
         var callbackFailure = new IOException("callback");
@@ -249,7 +248,7 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Installs a throwing MeterListener that would fault other tests' executions.
     public async Task Throwing_Strategy_Event_Metrics_Do_Not_Escape_Callback_Error_Reporting()
     {
         using var listener = new MeterListener
@@ -281,7 +280,6 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task None_Callback_Error_Kind_Produces_A_Metric()
     {
         var shieldName = $"callback-{Guid.NewGuid():N}";
@@ -299,7 +297,6 @@ public class CallbackFailureTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Throwing_Monitor_Subscriber_Does_Not_Block_Other_Subscribers_Or_Controls()
     {
         var monitor = new CircuitBreakerMonitor();
