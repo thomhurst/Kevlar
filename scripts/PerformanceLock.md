@@ -10,14 +10,16 @@ If Redis or Docker is unavailable, defer heavy work and report the backend error
 
 ## Reservation
 
-Use the unit's `KEVLAR_AGENT_LOCK_OWNER_ID` when set, otherwise Codex's `CODEX_THREAD_ID`. Other automation, including Claude Code sessions, must set a stable unique owner identity in `KEVLAR_AGENT_LOCK_OWNER_ID` before running this example. Pass the captured value explicitly as `-OwnerId` on every call, and keep it fixed until release, even if the environment changes. Capture acquisition output without printing the token.
+Use the unit's `KEVLAR_AGENT_LOCK_OWNER_ID` when set, then Codex's `CODEX_THREAD_ID` or Claude Code's `CLAUDE_CODE_SESSION_ID`. Other automation must set a stable unique owner identity in `KEVLAR_AGENT_LOCK_OWNER_ID` before running this example. Pass the captured value explicitly as `-OwnerId` on every call, and keep it fixed until release, even if the environment changes. Capture acquisition output without printing the token.
 
 ```powershell
 $performanceLocks = Join-Path (git rev-parse --show-toplevel) 'scripts/AgentLocks.ps1'
 $performanceOwnerId = if (-not [string]::IsNullOrWhiteSpace($env:KEVLAR_AGENT_LOCK_OWNER_ID)) {
     $env:KEVLAR_AGENT_LOCK_OWNER_ID
-} else {
+} elseif (-not [string]::IsNullOrWhiteSpace($env:CODEX_THREAD_ID)) {
     $env:CODEX_THREAD_ID
+} else {
+    $env:CLAUDE_CODE_SESSION_ID
 }
 if ([string]::IsNullOrWhiteSpace($performanceOwnerId)) {
     throw 'Set a stable KEVLAR_AGENT_LOCK_OWNER_ID before reserving performance.'

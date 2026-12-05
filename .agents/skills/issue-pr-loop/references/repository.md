@@ -20,7 +20,7 @@ The mechanics the loop defers to:
 | Native sub-issue and `blocked_by` writes | [Issue relationships](#issue-relationships) below |
 | Worktree location, evidence directory, cleanup | [Worktrees](#worktrees) below and [WorktreeLifecycle.md](../../../../scripts/WorktreeLifecycle.md) |
 
-Lock owner variable: `KEVLAR_AGENT_LOCK_OWNER_ID` (read by `scripts/AgentLocks.ps1` after `-OwnerId`, before `CODEX_THREAD_ID`).
+Lock owner variable: `KEVLAR_AGENT_LOCK_OWNER_ID` (read by `scripts/AgentLocks.ps1` after `-OwnerId`, before `CODEX_THREAD_ID` and `CLAUDE_CODE_SESSION_ID`).
 
 Use commentary while active.
 
