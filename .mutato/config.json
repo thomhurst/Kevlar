@@ -1,0 +1,27 @@
+{
+  "$schema": "https://mutato.dev/schema/v1/config.json",
+  "projects": [
+    "src/Kevlar/Kevlar.csproj"
+  ],
+  "test-projects": [
+    "tests/Kevlar.Tests/Kevlar.Tests.csproj"
+  ],
+  "configuration": "Release",
+  "files": [
+    "src/Kevlar/Strategies/**/*.cs"
+  ],
+  "thresholds": {
+    "high": 80,
+    "break": 75
+  },
+
+  // Common settings (uncomment to use). Keys share the CLI flag names; any flag
+  // overrides its key. Relative paths resolve against the folder holding .mutato/.
+  // "filter": "My.Namespace.OrType",                        // restrict what gets mutated
+  // "since": "origin/main",                                 // incremental: only mutate code changed since this git ref
+  // "timeout": 10,                                          // per-mutant budget ceiling, seconds
+  // "audit-percent": 25,                                    // re-decide 25% of mutants in a 2nd pass to detect leaked static state
+  // "recheck": false,                                       // skip the 2nd baseline pass (on by default: idempotence check + cold-route first-touch mutants)
+  "json-report": ".mutato/reports/mutation-report.json",
+  // "html-report": ".mutato/reports/my-report.html",        // HTML report (default: .mutato/reports/mutation-report.html)
+}
