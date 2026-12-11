@@ -366,7 +366,7 @@ internal sealed class CircuitBreakerCore
             out var transition,
             out var admissionGeneration);
         // Initialized so that a mutant that removes the rethrow still compiles;
-        // otherwise mutation testing drops every mutant in this method (Safe Mode).
+        // otherwise a mutation tool cannot score any mutant in this method.
         ValueTask publication = default;
         try
         {
@@ -731,7 +731,7 @@ internal sealed class CircuitBreakerCore
         }
 
         // Initialized so that mutants that remove a rethrow still compile;
-        // otherwise mutation testing drops every mutant in this method (Safe Mode).
+        // otherwise a mutation tool cannot score any mutant in this method.
         ValueTask<TimeSpan> generation = default;
         try
         {
@@ -1598,7 +1598,7 @@ internal sealed class CircuitBreakerCore
 
         publication.Completion.TrySetResult(true);
         // A plain local, not a pattern variable, so that a mutant that removes the return still
-        // compiles; otherwise mutation testing drops every mutant in this method (Safe Mode).
+        // compiles; otherwise a mutation tool cannot score any mutant in this method.
         var parent = publication.Parent;
         if (parent is null)
         {

@@ -308,6 +308,71 @@ public class HedgingDelayGeneratorTests
     }
 
     [Test]
+    public async Task Generator_Not_Called_After_A_Hedge_Wins_While_The_Primary_Is_Pending()
+    {
+        var calls = 0;
+        var attempts = 0;
+        var shield = Shield.Hedge(options =>
+        {
+            options.MaxHedgedAttempts = 2;
+            options.DelayGenerator = _ =>
+            {
+                Interlocked.Increment(ref calls);
+                return new(TimeSpan.Zero);
+            };
+        });
+
+        var result = await shield.ExecuteAsync(async token =>
+        {
+            var attempt = Interlocked.Increment(ref attempts);
+            if (attempt == 1)
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
+
+            return attempt;
+        });
+
+        await Assert.That(result).IsEqualTo(2);
+        await Assert.That(attempts).IsEqualTo(2);
+        await Assert.That(calls).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task A_Hedge_Completing_During_The_Next_Stagger_Wins_Without_Waiting_For_It()
+    {
+        var time = new FakeTimeProvider();
+        var releaseHedge = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = new AsyncCounter("hedge attempts");
+        var shield = Shield.Hedge(options =>
+        {
+            options.MaxHedgedAttempts = 2;
+            options.Delay = TimeSpan.FromSeconds(1);
+        }).WithTimeProvider(time);
+
+        var execution = shield.ExecuteAsync(async token =>
+        {
+            var attempt = attempts.Signal();
+            if (attempt == 1)
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
+
+            await releaseHedge.Task;
+            return attempt;
+        }).AsTask();
+
+        time.Advance(TimeSpan.FromSeconds(1));
+        await attempts.WaitForAsync(2);
+
+        // The second stagger never elapses: the first hedge must be observed alongside the primary.
+        releaseHedge.SetResult();
+
+        await Assert.That(await execution.WaitForTestAsync(TimeSpan.FromSeconds(5))).IsEqualTo(2);
+        await Assert.That(attempts.Count).IsEqualTo(2);
+    }
+
+    [Test]
     public async Task Typed_DelayGenerator_Controls_Hedge()
     {
         var attempts = new AsyncCounter("typed hedge attempts");

@@ -312,6 +312,9 @@ public class MetricsTests
             .WithName(name).ExecuteOutcomeAsync<int>(_ => ValueTask.FromException<int>(failure));
         await Assert.That(listener.Total("kevlar.hedges", name, ("reason", "budget"))).IsEqualTo(1);
         await Assert.That(events.Count(item => item.EventName == "hedge.budget_exhausted")).IsEqualTo(1);
+        var hedgeSkipped = events.Single(item => item.EventName == "hedge.budget_exhausted");
+        await Assert.That(hedgeSkipped.IsSuccess).IsFalse();
+        await Assert.That(hedgeSkipped.SuppressionReason).IsEqualTo("budget");
     }
 
     [Test]
@@ -910,6 +913,188 @@ public class MetricsTests
     }
 
     [Test]
+    public async Task Inner_Retry_Restores_The_Outer_Attempt_For_Enclosing_Strategies()
+    {
+        var name = UniqueName("metrics-inner-retry-attempt");
+        var attempts = new ConcurrentQueue<int>();
+        using var subscription = KevlarDiagnostics.Listen(new CallbackTelemetryListener(telemetryEvent =>
+        {
+            if (telemetryEvent.ShieldName == name && telemetryEvent.EventName == "fallback")
+            {
+                attempts.Enqueue(telemetryEvent.AttemptNumber);
+            }
+        }));
+        var fallbackCalls = 0;
+        var shield = Shield.For<int>()
+            .When<ArgumentException>()
+            .Retry(1, Backoff.None)
+            .When<InvalidOperationException>()
+            .Fallback(_ => ++fallbackCalls == 1
+                ? ValueTask.FromException<int>(new ArgumentException("fallback"))
+                : new ValueTask<int>(42))
+            .When<NotSupportedException>()
+            .Retry(1, Backoff.None)
+            .WithName(name);
+
+        var result = await shield.ExecuteAsync(_ =>
+            ValueTask.FromException<int>(new InvalidOperationException("action")));
+
+        await Assert.That(result).IsEqualTo(42);
+        await Assert.That(attempts.ToArray()).IsEquivalentTo([0, 1]);
+    }
+
+    [Test]
+    public async Task Built_In_Strategies_Report_Their_Default_Names_On_Events()
+    {
+        using var listener = new KevlarMeterListener();
+        var prefix = UniqueName("metrics-default-names");
+        var events = new ConcurrentQueue<(string? ShieldName, string EventName, string StrategyName)>();
+        using var subscription = KevlarDiagnostics.Listen(new CallbackTelemetryListener(telemetryEvent =>
+        {
+            if (telemetryEvent.ShieldName?.StartsWith(prefix, StringComparison.Ordinal) == true)
+            {
+                events.Enqueue((telemetryEvent.ShieldName, telemetryEvent.EventName, telemetryEvent.StrategyName));
+            }
+        }));
+
+        var rate = Shield.RateLimit(1, TimeSpan.FromHours(1)).WithName(prefix + "-rate");
+        _ = await rate.ExecuteOutcomeAsync(_ => new ValueTask<int>(1));
+        _ = await rate.ExecuteOutcomeAsync(_ => new ValueTask<int>(2));
+
+        var concurrency = Shield.ConcurrencyLimit(1).WithName(prefix + "-concurrency");
+        var adaptive = Shield.ConcurrencyLimit(new AdaptiveConcurrencyLimitOptions { InitialLimit = 1 })
+            .WithName(prefix + "-adaptive");
+        var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var occupying = new[]
+        {
+            concurrency.ExecuteAsync(_ => new ValueTask<int>(release.Task)).AsTask(),
+            adaptive.ExecuteAsync(_ => new ValueTask<int>(release.Task)).AsTask(),
+        };
+        try
+        {
+            await Assert.That((await concurrency.ExecuteOutcomeAsync(_ => new ValueTask<int>(3))).Exception)
+                .IsTypeOf<ConcurrencyLimitExceededException>();
+            await Assert.That((await adaptive.ExecuteOutcomeAsync(_ => new ValueTask<int>(3))).Exception)
+                .IsTypeOf<ConcurrencyLimitExceededException>();
+        }
+        finally
+        {
+            release.TrySetResult(1);
+        }
+
+        _ = await Task.WhenAll(occupying);
+
+        var time = new FakeTimeProvider();
+        var timeout = Shield.Timeout(TimeSpan.FromSeconds(1)).WithTimeProvider(time).WithName(prefix + "-timeout");
+        var timedOut = timeout.ExecuteOutcomeAsync<int>(async token =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            return 1;
+        }).AsTask();
+        time.Advance(TimeSpan.FromSeconds(1));
+        await Assert.That((await timedOut.WaitForTestAsync(TimeSpan.FromSeconds(5))).Exception)
+            .IsTypeOf<TimeoutExceededException>();
+
+        var typedFallback = Shield.For<int>().FallbackTo(42).WithName(prefix + "-typed-fallback");
+        await Assert.That(await typedFallback.ExecuteAsync(static _ => ValueTask.FromException<int>(new IOException())))
+            .IsEqualTo(42);
+        var voidFallback = Shield.Fallback(static (_, _) => default).WithName(prefix + "-void-fallback");
+        await voidFallback.ExecuteAsync(static _ => ValueTask.FromException(new IOException()));
+
+        var observed = events.ToArray();
+        await Assert.That(observed.Single(item => item.ShieldName == prefix + "-rate" && item.EventName == "rejection").StrategyName)
+            .IsEqualTo("RateLimit");
+        await Assert.That(observed.Single(item => item.ShieldName == prefix + "-concurrency" && item.EventName == "rejection").StrategyName)
+            .IsEqualTo("ConcurrencyLimit");
+        await Assert.That(observed.Single(item => item.ShieldName == prefix + "-adaptive" && item.EventName == "rejection").StrategyName)
+            .IsEqualTo("AdaptiveConcurrencyLimit");
+        await Assert.That(observed.Single(item => item.ShieldName == prefix + "-timeout" && item.EventName == "timeout").StrategyName)
+            .IsEqualTo("Timeout");
+        await Assert.That(observed.Single(item => item.ShieldName == prefix + "-typed-fallback" && item.EventName == "fallback").StrategyName)
+            .IsEqualTo("Fallback");
+        await Assert.That(observed.Single(item => item.ShieldName == prefix + "-void-fallback" && item.EventName == "fallback").StrategyName)
+            .IsEqualTo("Fallback");
+        await Assert.That(listener.Total("kevlar.rejections", prefix + "-adaptive", ("kevlar.rejection.type", "concurrency_limit")))
+            .IsEqualTo(1);
+        await Assert.That(listener.Total("kevlar.fallbacks", prefix + "-void-fallback")).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Timeouts_Record_Ignored_Cancellation_Only_When_The_Timer_Fired()
+    {
+        using var listener = new KevlarMeterListener();
+        var completedName = UniqueName("metrics-timeouts-in-time");
+        var completed = Shield.Timeout(TimeSpan.FromMinutes(1)).WithName(completedName);
+        await Assert.That(await completed.ExecuteAsync(static _ => new ValueTask<int>(1))).IsEqualTo(1);
+        await Assert.That(await completed.ExecuteAsync(static async _ =>
+        {
+            await Task.Yield();
+            return 2;
+        })).IsEqualTo(2);
+
+        // The system time provider path: the operation waits for the real timer, then ignores it.
+        var ignoredName = UniqueName("metrics-timeouts-ignored-system");
+        var ignoring = Shield.Timeout(TimeSpan.FromMilliseconds(1)).WithName(ignoredName);
+        var result = await ignoring.ExecuteAsync(async token =>
+        {
+            var fired = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (token.Register(static state => ((TaskCompletionSource)state!).TrySetResult(), fired))
+            {
+                await fired.Task.WaitForTestAsync(TimeSpan.FromSeconds(5));
+            }
+
+            return 42;
+        });
+
+        await Assert.That(listener.Total("kevlar.timeouts", completedName)).IsEqualTo(0);
+        await Assert.That(result).IsEqualTo(42);
+        await Assert.That(listener.Total("kevlar.timeouts", ignoredName, ("outcome", "ignored"))).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Priority_Limiters_Publish_State_Gauges()
+    {
+        using var listener = new KevlarMeterListener();
+        var concurrencyName = UniqueName("metrics-priority-concurrency");
+        var rateName = UniqueName("metrics-priority-rate");
+        var concurrency = Shield.ConcurrencyLimit(options =>
+        {
+            options.MaxConcurrency = 2;
+            options.QueueLimit = 1;
+            options.UsePriorityQueue = true;
+        }).WithName(concurrencyName);
+        var rate = Shield.RateLimit(options =>
+        {
+            options.Permits = 3;
+            options.Window = TimeSpan.FromHours(1);
+            options.QueueLimit = 1;
+            options.UsePriorityQueue = true;
+        }).WithTimeProvider(new FakeTimeProvider()).WithName(rateName);
+
+        await Assert.That(await rate.ExecuteAsync(_ => new ValueTask<int>(1))).IsEqualTo(1);
+        var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = concurrency.ExecuteAsync(_ => new ValueTask<int>(release.Task)).AsTask();
+        try
+        {
+            listener.RecordObservableInstruments();
+        }
+        finally
+        {
+            release.TrySetResult(1);
+        }
+
+        _ = await running;
+
+        await Assert.That(listener.Values("kevlar.concurrency_limit.inflight", concurrencyName)).Contains(1);
+        await Assert.That(listener.Values("kevlar.concurrency_limit.limit", concurrencyName))
+            .IsEquivalentTo([2L]);
+        await Assert.That(listener.Values("kevlar.concurrency_limit.capacity", concurrencyName))
+            .IsEquivalentTo([2L]);
+        await Assert.That(listener.Values("kevlar.rate_limit.available", rateName)).IsEquivalentTo([2L]);
+        await Assert.That(listener.Values("kevlar.rate_limit.queued", rateName)).IsEquivalentTo([0L]);
+    }
+
+    [Test]
     public async Task Nested_Rejection_Telemetry_Uses_The_Retry_Attempt()
     {
         KevlarTelemetryEvent observed = default;
@@ -949,6 +1134,36 @@ public class MetricsTests
             .Throws<InvalidOperationException>();
 
         await Assert.That(observed.AttemptNumber).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Configured_Circuit_Rejections_Are_Counted_Under_The_Default_Strategy_Name()
+    {
+        const string name = "metrics-reject-configured-circuit";
+        using var listener = new KevlarMeterListener();
+        var rejectionEvents = new ConcurrentQueue<KevlarTelemetryEvent>();
+        using var subscription = KevlarDiagnostics.Listen(new CallbackTelemetryListener(telemetryEvent =>
+        {
+            if (telemetryEvent.EventName == "rejection" && telemetryEvent.ShieldName == name)
+            {
+                rejectionEvents.Enqueue(telemetryEvent);
+            }
+        }));
+        var circuit = Shield.CircuitBreaker(options =>
+        {
+            options.ConsecutiveFailures = 1;
+            options.BreakDuration = TimeSpan.FromHours(1);
+            options.OnStateChanged = static _ => default;
+        }).WithName(name);
+
+        _ = await circuit.ExecuteOutcomeAsync<int>(_ => throw new InvalidOperationException());
+        _ = await Assert.That(async () => await circuit.ExecuteAsync(_ => new ValueTask<int>(1)))
+            .Throws<CircuitOpenException>();
+
+        await Assert.That(listener.Total("kevlar.rejections", name, ("kevlar.rejection.type", "circuit_open")))
+            .IsEqualTo(1);
+        await Assert.That(rejectionEvents.Select(telemetryEvent => telemetryEvent.StrategyName)
+            .SequenceEqual(["CircuitBreaker"])).IsTrue();
     }
 
     [Test]
@@ -1402,6 +1617,167 @@ public class MetricsTests
         await Assert.That(attempts).IsEqualTo(1);
         await Assert.That(listener.Total("kevlar.hedges", "metrics-suppressed-hedge")).IsEqualTo(0);
     }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Synchronously_Completed_Primary_Reports_Whether_It_Was_Selected(bool primaryFails)
+    {
+        var name = UniqueName("metrics-hedge-sync-primary");
+        var events = new ConcurrentQueue<KevlarTelemetryEvent>();
+        using var subscription = ListenForHedgeAttempts(name, events);
+        var attempts = 0;
+        var shield = Shield.Hedge(1, TimeSpan.FromSeconds(1))
+            .WithName(name)
+            .WithTimeProvider(new FakeTimeProvider());
+
+        var result = await shield.ExecuteAsync(_ =>
+            Interlocked.Increment(ref attempts) == 1 && primaryFails
+                ? ValueTask.FromException<int>(new InvalidOperationException("primary"))
+                : new ValueTask<int>(42));
+
+        var recorded = events.ToArray();
+        await Assert.That(result).IsEqualTo(42);
+        if (primaryFails)
+        {
+            await Assert.That(recorded.Length).IsEqualTo(2);
+            await Assert.That(recorded[0].AttemptNumber).IsEqualTo(0);
+            await Assert.That(recorded[0].IsSuccess).IsFalse();
+            await Assert.That(recorded[0].IsWinner).IsFalse();
+            await Assert.That(recorded[1].AttemptNumber).IsEqualTo(1);
+            await Assert.That(recorded[1].IsSuccess).IsTrue();
+            await Assert.That(recorded[1].IsWinner).IsTrue();
+        }
+        else
+        {
+            await Assert.That(recorded.Length).IsEqualTo(1);
+            await Assert.That(recorded[0].AttemptNumber).IsEqualTo(0);
+            await Assert.That(recorded[0].IsSuccess).IsTrue();
+            await Assert.That(recorded[0].IsWinner).IsTrue();
+            await Assert.That(recorded[0].StrategyName).IsEqualTo("Hedge");
+        }
+
+        // The clock never moves, so each attempt's duration is measured from its own start.
+        foreach (var item in recorded)
+        {
+            await Assert.That(item.Duration).IsEqualTo(TimeSpan.Zero);
+        }
+    }
+
+    [Test]
+    public async Task Primary_Failing_Before_The_Stagger_Is_Not_Reported_As_The_Winner()
+    {
+        var name = UniqueName("metrics-hedge-early-failure");
+        var events = new ConcurrentQueue<KevlarTelemetryEvent>();
+        using var subscription = ListenForHedgeAttempts(name, events);
+        var primary = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = 0;
+        var shield = Shield.Hedge(options =>
+            {
+                options.MaxHedgedAttempts = 2;
+                options.Delay = TimeSpan.FromSeconds(1);
+            })
+            .WithName(name)
+            .WithTimeProvider(new FakeTimeProvider());
+
+        var execution = shield.ExecuteAsync(_ => Interlocked.Increment(ref attempts) == 1
+            ? new ValueTask<int>(primary.Task)
+            : new ValueTask<int>(42)).AsTask();
+        primary.SetException(new InvalidOperationException("primary"));
+
+        await Assert.That(await execution).IsEqualTo(42);
+        var recorded = events.ToArray();
+        await Assert.That(attempts).IsEqualTo(2);
+        await Assert.That(recorded.Length).IsEqualTo(2);
+        await Assert.That(recorded[0].AttemptNumber).IsEqualTo(0);
+        await Assert.That(recorded[0].IsWinner).IsFalse();
+        await Assert.That(recorded[1].AttemptNumber).IsEqualTo(1);
+        await Assert.That(recorded[1].IsWinner).IsTrue();
+    }
+
+    [Test]
+    public async Task When_Every_Attempt_Fails_Only_The_Last_Completion_Is_Reported_As_The_Winner()
+    {
+        var name = UniqueName("metrics-hedge-all-fail");
+        var events = new ConcurrentQueue<KevlarTelemetryEvent>();
+        var primary = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var hedge = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var hedgeFailure = new InvalidOperationException("hedge");
+        var primaryJudged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = 0;
+        var shield = Shield.Hedge(1, TimeSpan.Zero).WithName(name);
+        using var subscription = ListenForHedgeAttempts(name, events, item =>
+        {
+            if (item.AttemptNumber == 0)
+            {
+                primaryJudged.TrySetResult();
+            }
+        });
+
+        var execution = shield.ExecuteOutcomeAsync<int>(_ => Interlocked.Increment(ref attempts) == 1
+            ? new ValueTask<int>(primary.Task)
+            : new ValueTask<int>(hedge.Task)).AsTask();
+        await Assert.That(attempts).IsEqualTo(2);
+
+        // The primary completes first; the hedge is still running when its failure is judged.
+        primary.SetException(new InvalidOperationException("primary"));
+        await primaryJudged.Task.WaitForTestAsync(TimeSpan.FromSeconds(5));
+        hedge.SetException(hedgeFailure);
+        var outcome = await execution;
+
+        var recorded = events.ToArray();
+        await Assert.That(ReferenceEquals(outcome.Exception, hedgeFailure)).IsTrue();
+        await Assert.That(recorded.Length).IsEqualTo(2);
+        await Assert.That(recorded[0].AttemptNumber).IsEqualTo(0);
+        await Assert.That(recorded[0].IsWinner).IsFalse();
+        await Assert.That(recorded[1].AttemptNumber).IsEqualTo(1);
+        await Assert.That(recorded[1].IsWinner).IsTrue();
+    }
+
+    [Test]
+    public async Task Budgeted_Losing_Attempt_Is_Reported_And_Charged_To_The_Budget()
+    {
+        var name = UniqueName("metrics-hedge-budget-loser");
+        var events = new ConcurrentQueue<KevlarTelemetryEvent>();
+        using var subscription = ListenForHedgeAttempts(name, events);
+        var budget = new RetryBudget(maxTokens: 4, tokenRatio: 1);
+        var attempts = 0;
+        var shield = Shield.Hedge(options =>
+            {
+                options.Budget = budget;
+                options.Delay = TimeSpan.Zero;
+            })
+            .WithName(name);
+
+        // Both attempts complete synchronously; the primary is selected and the failed hedge loses.
+        var result = await shield.ExecuteAsync(_ => Interlocked.Increment(ref attempts) == 1
+            ? new ValueTask<int>(42)
+            : ValueTask.FromException<int>(new IOException("loser")));
+
+        var recorded = events.ToArray();
+        await Assert.That(result).IsEqualTo(42);
+        await Assert.That(attempts).IsEqualTo(2);
+        await Assert.That(budget.Tokens).IsEqualTo(3);
+        await Assert.That(recorded.Length).IsEqualTo(2);
+        await Assert.That(recorded[0].AttemptNumber).IsEqualTo(0);
+        await Assert.That(recorded[0].IsWinner).IsTrue();
+        await Assert.That(recorded[1].AttemptNumber).IsEqualTo(1);
+        await Assert.That(recorded[1].IsSuccess).IsFalse();
+        await Assert.That(recorded[1].IsWinner).IsFalse();
+    }
+
+    private static IDisposable ListenForHedgeAttempts(
+        string name,
+        ConcurrentQueue<KevlarTelemetryEvent> events,
+        Action<KevlarTelemetryEvent>? onRecorded = null) =>
+        KevlarDiagnostics.Listen(new CallbackTelemetryListener(telemetryEvent =>
+        {
+            if (telemetryEvent.ShieldName == name && telemetryEvent.EventName == "hedge_attempt")
+            {
+                events.Enqueue(telemetryEvent);
+                onRecorded?.Invoke(telemetryEvent);
+            }
+        }));
 
     [Test]
     public async Task Execution_Duration_Covers_Named_Unnamed_And_Failed_Calls()

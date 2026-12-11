@@ -249,8 +249,8 @@ internal sealed class HedgingStrategy : Strategy
                 hedgesLaunched++;
             }
 
-            // for (;;) rather than while (true): Stryker mutates the literal, which leaves a path
-            // without a return and makes Safe Mode drop every mutant in this method.
+            // for (;;) rather than while (true): a mutant of the literal would leave a path
+            // without a return, and the method would no longer compile under mutation.
             for (; ; )
             {
                 // Preserve fixed zero-delay parallel mode by launching the first hedge before
@@ -579,7 +579,6 @@ internal sealed class HedgingStrategy : Strategy
         Outcome<T>? outcome,
         TimeSpan delay)
     {
-        // Stryker disable once all: ConfigureAwait is execution-context policy, not outcome behavior.
         await notification.ConfigureAwait(false);
         context.CancellationToken.ThrowIfCancellationRequested();
         if (!context.Properties.TryBeginAdditionalAttempt())
@@ -708,7 +707,8 @@ internal sealed class HedgingStrategy : Strategy
 
     private static ValueTask<T> GetOriginalResultAsync<T>(ValueTask<Outcome<T>> execution)
     {
-        // Stryker disable once all: Route selection is performance-only; both branches unwrap the outcome.
+        // Route selection is performance-only and both branches unwrap the outcome,
+        // so a mutant that forces this condition is equivalent.
         if (execution.IsCompletedSuccessfully)
         {
             return new ValueTask<T>(execution.Result.GetResultOrRethrowInternal());
@@ -725,7 +725,7 @@ internal sealed class HedgingStrategy : Strategy
     {
         var invocationContext = contextCapture.Fork(captureVersion, cancellationToken);
         // Initialized so that a mutant that removes the rethrow still compiles;
-        // otherwise mutation testing drops every mutant in this method (Safe Mode).
+        // otherwise a mutation tool cannot score any mutant in this method.
         ValueTask<Outcome<T>> execution = default;
         try
         {
@@ -756,7 +756,6 @@ internal sealed class HedgingStrategy : Strategy
 
     private static async ValueTask<T> AwaitOriginalResultAsync<T>(ValueTask<Outcome<T>> execution)
     {
-        // Stryker disable once all: ConfigureAwait is execution-context policy, not outcome behavior.
         return (await execution.ConfigureAwait(false)).GetResultOrRethrowInternal();
     }
 
@@ -768,7 +767,6 @@ internal sealed class HedgingStrategy : Strategy
         Outcome<T> outcome;
         try
         {
-            // Stryker disable once all: ConfigureAwait is execution-context policy, not outcome behavior.
             outcome = await execution.ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -1201,7 +1199,8 @@ internal sealed class HedgingStrategy : Strategy
             return new ValueTask<Outcome<T>>(Outcome<T>.FromException(exception));
         }
 
-        // Stryker disable once all: Route selection is performance-only; both branches preserve the outcome.
+        // Route selection is performance-only and both branches preserve the outcome,
+        // so a mutant that forces this condition is equivalent.
         if (execution.IsCompletedSuccessfully)
         {
             return new ValueTask<Outcome<T>>(Outcome<T>.FromResult(execution.Result));
@@ -1214,7 +1213,6 @@ internal sealed class HedgingStrategy : Strategy
     {
         try
         {
-            // Stryker disable once all: ConfigureAwait is execution-context policy, not outcome behavior.
             return Outcome<T>.FromResult(await execution.ConfigureAwait(false));
         }
         catch (Exception exception)

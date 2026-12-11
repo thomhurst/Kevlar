@@ -95,6 +95,26 @@ public class DescribeTests
     }
 
     [Test]
+    public async Task Hedge_Description_Marks_Budget_Deadline_And_Each_Local_Handling_Predicate()
+    {
+        await Assert.That(Shield.Hedge(options =>
+        {
+            options.MaxHedgedAttempts = 2;
+            options.Delay = TimeSpan.FromMilliseconds(100);
+            options.Budget = new RetryBudget();
+            options.RespectDeadline = true;
+        }).ToString()).IsEqualTo("Hedge(2 extra, delay 100ms, budget, deadline-aware)");
+        await Assert.That(Shield.When<InvalidOperationException>().Hedge(options =>
+        {
+            options.HandlesException = static _ => true;
+        }).ToString()).IsEqualTo("Hedge(1 extra, delay 1s) (local handling)");
+        await Assert.That(Shield.When<InvalidOperationException>().Hedge(options =>
+        {
+            options.HandlesExceptionContext = static _ => true;
+        }).ToString()).IsEqualTo("Hedge(1 extra, delay 1s) (local handling)");
+    }
+
+    [Test]
     public async Task Typed_Shields_And_Fallbacks_Describe_Themselves()
     {
         var shield = Shield.For<int>().WhenResultEquals(0).FallbackTo(-1).Retry(1, Backoff.None);

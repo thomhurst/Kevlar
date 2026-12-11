@@ -143,7 +143,7 @@ try {
         Assert-True (-not (Test-DisposableWorktreePath -Path $sourcePath)) `
             "Docs-scoped generated directory was treated as disposable outside docs: $sourcePath"
     }
-    foreach ($sourcePath in @('src/source.log', 'README.md', 'new-feature.md', 'src/NewFeature.cs', '"quoted.log"')) {
+    foreach ($sourcePath in @('src/source.log', '.mutato/config.json', 'README.md', 'new-feature.md', 'src/NewFeature.cs', '"quoted.log"')) {
         Assert-True (-not (Test-DisposableWorktreePath -Path $sourcePath)) "Unknown file was treated as workflow output: $sourcePath"
     }
     foreach ($outputPath in @('build.log', 'certificate-tests.binlog', 'pressure.nettrace', 'pr-body.md', 'review-pr-body.md', 'sdk-review-disposition.md', 'review-validation.md', 'rebase-validation.md', 'ci-fix-comment.md', 'throttle-issue.md', '.artifacts/run.log')) {
@@ -164,7 +164,8 @@ try {
         'logs/build.log',
         '__pycache__/fixture.pyc',
         'results/test-output.json',
-        'StrykerOutput/reports/mutation-report.html',
+        '.mutato/reports/mutation-report.html',
+        '.mutato/runs/20261210-000000/status.json',
         'benchmark-results/run/output.log',
         'temptest/fixture.csproj'
     )) {
