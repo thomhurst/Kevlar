@@ -4,7 +4,6 @@ namespace Kevlar.Tests;
 /// Covers the per-thread context cache in front of the shared pool and the strategy-free
 /// context execution fast path: recycled contexts must stay isolated and clean.
 /// </summary>
-[NotInParallel]
 public class ContextRecyclingTests
 {
     private static readonly KevlarKey<string> Seed = new("recycling-seed");
@@ -12,6 +11,7 @@ public class ContextRecyclingTests
     private static readonly KevlarKey<string> GrandchildValue = new("recycling-grandchild");
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task Repeated_Nested_Executions_Use_Distinct_Clean_Contexts_At_Every_Depth()
     {
         for (var iteration = 0; iteration < 5; iteration++)
@@ -108,6 +108,7 @@ public class ContextRecyclingTests
     }
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task Strategy_Free_Context_Execution_Surfaces_Every_Delegate_Outcome()
     {
         var synchronousThrow = await Assert.That(async () => await Shield.Empty.ExecuteWithContextAsync<int>(

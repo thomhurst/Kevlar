@@ -2,7 +2,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class DeadlineTests
 {
     [Test]
@@ -426,6 +425,7 @@ public class DeadlineTests
     }
 
     [Test]
+    [NotInParallel] // Adds a global listener or metric enricher that sees every test's deadlines.
     [Arguments(false)]
     [Arguments(true)]
     public async Task Global_Diagnostics_Observe_Deadline_In_Token_Only_Execution(bool enrichment)

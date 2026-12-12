@@ -4,7 +4,6 @@ using Kevlar.Extensions.Grpc;
 
 namespace Kevlar.IntegrationTests;
 
-[NotInParallel]
 public class GrpcStreamingResilienceTests
 {
     private static readonly Method<StreamRequest, StreamReply> ServerStreamingMethod =

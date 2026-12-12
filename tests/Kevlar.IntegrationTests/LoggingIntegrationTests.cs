@@ -11,7 +11,6 @@ namespace Kevlar.IntegrationTests;
 public class LoggingIntegrationTests
 {
     [Test]
-    [NotInParallel]
     public async Task OpenTelemetry_Export_Carries_ShieldName()
     {
         var exporter = new CollectingExporter();

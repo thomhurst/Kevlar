@@ -8,7 +8,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class PriorityQueueTests
 {
     [Test]
@@ -177,6 +176,7 @@ public class PriorityQueueTests
     }
 
     [Test]
+    [NotInParallel] // Counts every rejection in the process without a shield-name filter.
     [Arguments(false)]
     [Arguments(true)]
     public async Task Eviction_Reports_Reason_Without_A_Priority_Metric_Tag(bool rateLimit)
