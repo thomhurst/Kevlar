@@ -1,5 +1,7 @@
 # Kevlar
 
+Under the PR lock run `pwsh scripts/Read-PrFeedback.ps1 -Pr <N>` for paginated review bodies, inline comments, PR conversation, thread state and the head. A failed read leaves inspection incomplete. Read every finding and apply this repository’s reviewer, evidence and disposition rules. A snapshot identifies feedback and conveys no approval.
+
 Before heavy local work, follow [the local performance lock workflow](../../../../scripts/PerformanceLock.md). Reserve `performance` through this repository's `scripts/AgentLocks.ps1`, the same script and backend as `$agentLocks`, with the same explicit owner ID for every performance-lock verb. Acquire it after the item lock and release it first. If the backend is unavailable, defer heavy work.
 
 Read [AGENTS.md](../../../../AGENTS.md) for commands, test matrix, commit style, and docs conventions.
