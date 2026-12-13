@@ -89,7 +89,7 @@ try {
         . (Join-Path $PSScriptRoot 'WorktreeCleanup.ps1')
         New-Item -ItemType Directory (Join-Path $repo 'scripts') -Force | Out-Null
         # The sweep runs the fixture checkout's lock CLI, which dot-sources its siblings.
-        foreach ($script in @('AgentLocks.ps1', 'WorktreeCleanup.ps1', 'Remove-ReleasedWorktree.ps1')) {
+        foreach ($script in @('AgentLocks.ps1', 'FilesystemPath.ps1', 'WorktreeCleanup.ps1', 'Remove-ReleasedWorktree.ps1')) {
             Copy-Item (Join-Path $PSScriptRoot $script) (Join-Path $repo "scripts/$script")
         }
         foreach ($kind in @('busy', 'busy-new-work')) {

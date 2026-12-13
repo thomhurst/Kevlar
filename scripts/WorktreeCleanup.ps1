@@ -13,6 +13,8 @@
 #     system-wide; the `\\?\` extended-length Remove-Item is kept as a fallback for
 #     environments where that config is missing.
 
+. (Join-Path $PSScriptRoot 'FilesystemPath.ps1')
+
 function New-OrdinalStringMap {
     [CmdletBinding()]
     [OutputType([System.Collections.Generic.Dictionary[string, bool]])]
@@ -142,8 +144,8 @@ function Remove-MergedWorktree {
         return
     }
 
-    $repoPath = (Resolve-Path -LiteralPath $Repo).Path.TrimEnd('\', '/')
-    $worktreePath = (Resolve-Path -LiteralPath $Worktree).Path.TrimEnd('\', '/')
+    $repoPath = Get-NormalizedFilesystemPath -Path $Repo
+    $worktreePath = Get-NormalizedFilesystemPath -Path $Worktree
     $relativePath = [IO.Path]::GetRelativePath($repoPath, $worktreePath)
     if ($relativePath -eq '.' -or (-not [IO.Path]::IsPathRooted($relativePath) -and
         $relativePath -ne '..' -and -not $relativePath.StartsWith("..$([IO.Path]::DirectorySeparatorChar)"))) {
@@ -151,7 +153,7 @@ function Remove-MergedWorktree {
         return
     }
     $topLevel = git -C $Worktree rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -ne 0 -or [IO.Path]::GetFullPath($topLevel) -ne $worktreePath) {
+    if ($LASTEXITCODE -ne 0 -or -not (Test-SameFilesystemPath -Left $topLevel -Right $worktreePath)) {
         Write-Host "Preserving worktree $Label : $Worktree (could not verify repository path)"
         return
     }
@@ -163,7 +165,8 @@ function Remove-MergedWorktree {
     $commonDirectory = git -C $Worktree rev-parse --path-format=absolute --git-common-dir 2>$null
     if ($LASTEXITCODE -ne 0) { return }
     $repoCommonDirectory = git -C $Repo rev-parse --path-format=absolute --git-common-dir 2>$null
-    if ($LASTEXITCODE -ne 0 -or $commonDirectory -ne $repoCommonDirectory -or $gitDirectory -eq $commonDirectory) {
+    if ($LASTEXITCODE -ne 0 -or -not (Test-SameFilesystemPath -Left $commonDirectory -Right $repoCommonDirectory) -or
+        (Test-SameFilesystemPath -Left $gitDirectory -Right $commonDirectory)) {
         Write-Host "Preserving worktree from another repository or main checkout: $Worktree"
         return
     }
@@ -319,10 +322,6 @@ function Remove-StaleAgentEvidence {
 # agent.lockName, plus agent.lockWorktree = that worktree's path. `git worktree add`
 # copies the source checkout's config.worktree into the new worktree, so a marker
 # counts only in the worktree whose path it records.
-function ConvertTo-LockMarkerPath([string]$Path) {
-    return [IO.Path]::GetFullPath($Path.Trim()).TrimEnd('\', '/')
-}
-
 function Get-OwnedWorktreeLockMarker {
     param([Parameter(Mandatory)][string]$Worktree)
 
@@ -332,7 +331,7 @@ function Get-OwnedWorktreeLockMarker {
     if ($LASTEXITCODE -ne 0 -or -not $owner) { return $null }
     $top = git -C $Worktree rev-parse --show-toplevel 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $top) { return $null }
-    if ((ConvertTo-LockMarkerPath $owner) -ne (ConvertTo-LockMarkerPath $top)) { return $null }
+    if (-not (Test-SameFilesystemPath -Left $owner.Trim() -Right $top.Trim())) { return $null }
     return $marker.Trim()
 }
 
@@ -376,7 +375,7 @@ function Register-PendingWorktreeRemoval {
 
     $directory = Get-PendingWorktreeRemovalDirectory -Repo $Repo
     if (-not $directory) { return $null }
-    $path = [IO.Path]::GetFullPath($Worktree).TrimEnd([char[]]@('/', '\'))
+    $path = Get-NormalizedFilesystemPath -Path $Worktree
     $gitDirectory = git -C $path rev-parse --absolute-git-dir 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $gitDirectory) { return $null }
     $branch = git -C $path symbolic-ref -q --short HEAD 2>$null
@@ -388,7 +387,7 @@ function Register-PendingWorktreeRemoval {
     New-Item -ItemType Directory -Force -Path $directory | Out-Null
     [ordered]@{
         path         = $path
-        gitDirectory = [IO.Path]::GetFullPath($gitDirectory.Trim())
+        gitDirectory = Get-NormalizedFilesystemPath -Path $gitDirectory.Trim()
         lockNames    = @($names | Where-Object { $_ } | Sort-Object -CaseSensitive -Unique)
         recordedAt   = [DateTimeOffset]::UtcNow.ToString('o')
     } | ConvertTo-Json -Compress | Set-Content -LiteralPath $record -NoNewline
@@ -468,7 +467,7 @@ function Complete-PendingWorktreeRemovals {
             $gitDirectory = ((Get-Content -LiteralPath $marker -TotalCount 1) -replace '^gitdir:\s*', '').Trim()
             if ($gitDirectory -and -not [IO.Path]::IsPathRooted($gitDirectory)) { $gitDirectory = Join-Path $path $gitDirectory }
             if ($gitDirectory -and (Test-Path -LiteralPath $gitDirectory) -and (
-                    [IO.Path]::GetFullPath($gitDirectory).TrimEnd([char[]]@('/', '\')) -ne ([string]$record.gitDirectory).TrimEnd([char[]]@('/', '\')) -or
+                    -not (Test-SameFilesystemPath -Left $gitDirectory -Right ([string]$record.gitDirectory)) -or
                     (Get-Item -LiteralPath $gitDirectory -Force).CreationTimeUtc -gt $recordedAt.UtcDateTime)) {
                 Write-Host "sweep: dropping pending removal superseded by a new checkout: $path"
                 & $drop

@@ -179,7 +179,7 @@ try {
     $inheritedWorktree = Join-Path $testRoot 'inherited'
     git -C $repo worktree add --quiet -b marked $markedWorktree
     git -C $markedWorktree config --worktree agent.lockName 'pr-7'
-    git -C $markedWorktree config --worktree agent.lockWorktree (ConvertTo-LockMarkerPath $markedWorktree)
+    git -C $markedWorktree config --worktree agent.lockWorktree (Get-NormalizedFilesystemPath -Path $markedWorktree)
     git -C $markedWorktree worktree add --quiet -b inherited $inheritedWorktree
     Assert-True ((git -C $inheritedWorktree config --worktree --get agent.lockName) -ceq 'pr-7') 'Fixture did not reproduce lock marker inheritance.'
     Assert-True ((Get-OwnedWorktreeLockMarker -Worktree $markedWorktree) -ceq 'pr-7') 'Lock marker was not trusted in its own worktree.'
