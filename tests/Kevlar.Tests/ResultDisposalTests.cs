@@ -344,7 +344,7 @@ public class ResultDisposalTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Disposal_Failure_Is_Reported_Without_Changing_The_Outcome()
     {
         var failure = new IOException("dispose");

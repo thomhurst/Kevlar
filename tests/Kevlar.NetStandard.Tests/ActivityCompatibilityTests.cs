@@ -2,7 +2,6 @@ using System.Diagnostics;
 
 namespace Kevlar.NetStandard.Tests;
 
-[NotInParallel]
 public class ActivityCompatibilityTests
 {
     [Test]

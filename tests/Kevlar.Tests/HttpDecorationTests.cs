@@ -148,7 +148,6 @@ public class HttpDecorationTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Cache_Does_Not_Retain_Unselected_Shields_Or_Their_Decorations()
     {
         // The value deliberately references its key to cover ConditionalWeakTable ephemeron semantics.

@@ -8,7 +8,6 @@ namespace Kevlar.Tests;
 public class ReplenishingRetryBudgetTests
 {
     [Test]
-    [NotInParallel]
     public async Task Cancellation_During_Hedge_Preparation_Does_Not_Consume_Allowance()
     {
         using var cancellation = new CancellationTokenSource();

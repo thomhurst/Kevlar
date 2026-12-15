@@ -11,7 +11,6 @@ namespace Kevlar.Tests;
 /// zero configuration. Assertions filter on a per-test <c>shield.name</c> tag so parallel tests
 /// cannot cross-contaminate counts.
 /// </summary>
-[NotInParallel]
 public class MetricsTests
 {
     private static readonly KevlarKey<string> MetricRegion = new("metric-region");
@@ -274,6 +273,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel("MetricsTests.BudgetExhaustion")] // Both rows share one shield name.
     [Arguments(false)]
     [Arguments(true)]
     public async Task Budget_Exhaustion_Records_Reason_And_Last_Outcome(bool replenishing)
@@ -368,6 +368,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // A metric enricher is process-wide; MetricEnricherLeakCheck fails any test that sees one.
     public async Task Metric_Enricher_Tags_Executions_Retries_And_Rejections()
     {
         using var listener = new KevlarMeterListener();
@@ -403,6 +404,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // A metric enricher is process-wide; MetricEnricherLeakCheck fails any test that sees one.
     public async Task Metric_Enricher_Failure_Is_Isolated()
     {
         using var listener = new KevlarMeterListener();
@@ -422,6 +424,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // A metric enricher is process-wide; MetricEnricherLeakCheck fails any test that sees one.
     public async Task Metric_Enricher_Subscription_Dispose_Stops_Enrichment()
     {
         using var listener = new KevlarMeterListener();
@@ -444,6 +447,7 @@ public class MetricsTests
             .WithParameterName("enricher");
 
     [Test]
+    [NotInParallel] // Partition eviction metrics carry no shield name, so every test's evictions count.
     public async Task Partition_Evictions_Include_Reason_But_Not_Key()
     {
         using var listener = new KevlarMeterListener();
@@ -464,6 +468,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Its listener reacts to the first eviction metric from any test in the process.
     public async Task Partition_Eviction_Metric_Reentrancy_Uses_The_Active_Reservation()
     {
         PartitionedShield<string>? provider = null;
@@ -608,6 +613,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Attempt_Number_Metric_Tag_Is_Capped_But_Listener_Value_Is_Exact()
     {
         using var meterListener = new KevlarMeterListener();
@@ -698,6 +704,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Disposing_An_Equal_Listener_Removes_The_Exact_Subscription()
     {
         var firstEvents = 0;
@@ -716,6 +723,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Custom_Strategy_Can_Record_Into_Listener_And_Meter()
     {
         using var listener = new KevlarMeterListener();
@@ -829,6 +837,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Timeout_Telemetry_Uses_The_Surfaced_Exception()
     {
         using var meterListener = new KevlarMeterListener();
@@ -855,6 +864,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Nested_Timeout_Telemetry_Uses_The_Retry_Attempt()
     {
         KevlarTelemetryEvent observed = default;
@@ -883,6 +893,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Nested_Fallback_Telemetry_Uses_The_Retry_Attempt()
     {
         var attempts = new List<int>();
@@ -910,6 +921,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Nested_Rejection_Telemetry_Uses_The_Retry_Attempt()
     {
         KevlarTelemetryEvent observed = default;
@@ -931,6 +943,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Nested_Circuit_Telemetry_Uses_The_Retry_Attempt()
     {
         KevlarTelemetryEvent observed = default;
@@ -952,6 +965,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel("MetricsTests.CustomStrategyEvent")] // Observes custom_strategy_event, which only these tests emit.
     public async Task Custom_Event_Defaults_To_The_Active_Retry_Attempt()
     {
         var attempts = new List<int>();
@@ -975,6 +989,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel("MetricsTests.CustomStrategyEvent")] // Observes custom_strategy_event, which only these tests emit.
     public async Task Custom_Event_Uses_The_Active_Hedge_Attempt()
     {
         var attempts = new ConcurrentQueue<int>();
@@ -1008,6 +1023,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel("MetricsTests.CustomStrategyEvent")] // Observes custom_strategy_event, which only these tests emit.
     public async Task Primary_Hedge_Attempt_Resets_The_Outer_Retry_Attempt()
     {
         var attempts = new List<int>();
@@ -1299,6 +1315,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Asserts no circuit transition anywhere in the process; transitions carry no shield name.
     public async Task Caller_Cancellation_Does_Not_Emit_Circuit_Transitions()
     {
         using var listener = new KevlarMeterListener();
@@ -1345,6 +1362,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // Observes every Kevlar telemetry event in the process without a shield-name filter.
     public async Task Failed_Hedge_Generation_Records_The_Exception()
     {
         using var meterListener = new KevlarMeterListener();
@@ -1565,6 +1583,7 @@ public class MetricsTests
     }
 
     [Test]
+    [NotInParallel] // A metric enricher is process-wide; MetricEnricherLeakCheck fails any test that sees one.
     public async Task Metric_Enricher_Tags_Observable_State()
     {
         using var listener = new KevlarMeterListener();
@@ -1580,6 +1599,7 @@ public class MetricsTests
         await Assert.That(measurements.All(tags =>
                 tags.TryGetValue("test.constant", out var value) && Equals(value, "present")))
             .IsTrue();
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1614,6 +1634,7 @@ public class MetricsTests
             .And.Contains(1)
             .And.Contains(2)
             .And.Contains(3);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1644,9 +1665,11 @@ public class MetricsTests
                 "kevlar.circuit_breaker.state",
                 name).Count(value => value == 0))
             .IsEqualTo(closedMeasurements + 1);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
+    [NotInParallel] // Reads unnamed Kevlar metrics, which every test's executions also produce.
     public async Task Provisional_Unnamed_Circuit_Series_Stays_Current()
     {
         using var listener = new KevlarMeterListener();
@@ -1668,9 +1691,11 @@ public class MetricsTests
                 "kevlar.circuit_breaker.state",
                 "metrics-provisional-circuit-name").Last())
             .IsEqualTo(0);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
+    [NotInParallel] // TryStartNoGCRegion is process-wide; other tests' allocations or GC.Collect end the region.
     public async Task Disabled_Circuit_Gauge_Does_Not_Create_An_Unnamed_Alias()
     {
         var monitor = new CircuitBreakerMonitor();
@@ -1712,6 +1737,7 @@ public class MetricsTests
                 "kevlar.circuit_breaker.state",
                 "metrics-disabled-circuit-alias").Last())
             .IsEqualTo(0);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1747,6 +1773,7 @@ public class MetricsTests
                 "kevlar.circuit_breaker.state",
                 "metrics-circuit-alias-second").Last())
             .IsEqualTo(0);
+        GC.KeepAlive(shared); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1768,6 +1795,7 @@ public class MetricsTests
         await Assert.That(callbacks).IsEqualTo(0);
         listener.RecordObservableInstruments();
         await Assert.That(callbacks).IsGreaterThan(0);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1797,6 +1825,7 @@ public class MetricsTests
         }
 
         await Assert.That(callbackInvoked).IsTrue();
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1819,6 +1848,7 @@ public class MetricsTests
             .IsEquivalentTo([0, 1]);
         await Assert.That(measurements.Select(measurement => measurement.Value).Distinct())
             .IsEquivalentTo([1L, 10L]);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1851,6 +1881,7 @@ public class MetricsTests
                 "kevlar.circuit_breaker.state",
                 $"metrics-bounded-alias-{KevlarMetrics.MaxTrackedStrategyAliases}").Count)
             .IsEqualTo(0);
+        GC.KeepAlive(shared); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1891,6 +1922,7 @@ public class MetricsTests
             "metrics-immediate-concurrency");
         await Assert.That(queued.Count).IsGreaterThan(0);
         await Assert.That(queued.All(value => value == 0)).IsTrue();
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1926,6 +1958,7 @@ public class MetricsTests
                 "kevlar.concurrency_limit.queued",
                 "metrics-concurrent-completion").Last())
             .IsEqualTo(0);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -1975,6 +2008,7 @@ public class MetricsTests
                 "kevlar.concurrency_limit.queued",
                 "metrics-concurrency-alias-second").Last())
             .IsEqualTo(0);
+        GC.KeepAlive(shared); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -2002,6 +2036,7 @@ public class MetricsTests
                 "kevlar.concurrency_limit.inflight",
                 "metrics-concurrency-handoffs").All(value => value <= 1))
             .IsTrue();
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -2042,6 +2077,7 @@ public class MetricsTests
                 "kevlar.concurrency_limit.queued",
                 "metrics-concurrency-rejections").All(static value => value == 0))
             .IsTrue();
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -2342,6 +2378,7 @@ public class MetricsTests
         listener.RecordObservableInstruments();
         await Assert.That(listener.Values("kevlar.concurrency_limit.inflight", null, requireName: false).Count > 0)
             .IsTrue();
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -2374,6 +2411,7 @@ public class MetricsTests
         await Assert.That(listener.Values("kevlar.rate_limit.queued", "metrics-rate-state"))
             .Contains(1)
             .And.Contains(0);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -2414,6 +2452,7 @@ public class MetricsTests
                 "kevlar.rate_limit.queued",
                 "metrics-concurrent-rate-cancellation").Last())
             .IsEqualTo(0);
+        GC.KeepAlive(shield); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]
@@ -2454,6 +2493,7 @@ public class MetricsTests
                 "kevlar.rate_limit.queued",
                 "metrics-rate-alias-second").Last())
             .IsEqualTo(0);
+        GC.KeepAlive(shared); // State gauges hold strategies weakly; a GC could drop this one.
     }
 
     [Test]

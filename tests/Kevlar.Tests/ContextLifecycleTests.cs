@@ -4,12 +4,12 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class ContextLifecycleTests
 {
     private static readonly KevlarKey<string> DirtyProperty = new("dirty");
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task Every_Exit_Path_Resets_Every_Pooled_Context_Field()
     {
         foreach (var exitPath in Enum.GetValues<ExitPath>())
@@ -120,6 +120,7 @@ public class ContextLifecycleTests
     }
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task A_Context_Returned_To_The_Pool_Rejects_Its_Public_Members()
     {
         KevlarContext? retained = null;

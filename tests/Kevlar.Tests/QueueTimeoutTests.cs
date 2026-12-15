@@ -8,7 +8,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class QueueTimeoutTests
 {
     [Test]
@@ -156,6 +155,7 @@ public class QueueTimeoutTests
     }
 
     [Test]
+    [NotInParallel] // Counts every rejection metric in the process without a shield-name filter.
     [Arguments(false, false)]
     [Arguments(true, false)]
     [Arguments(false, true)]

@@ -3,7 +3,6 @@ using Kevlar.Strategies;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class CallerContextTests
 {
     private static readonly KevlarKey<string> RequestId = new("request-id");
@@ -172,6 +171,7 @@ public class CallerContextTests
     }
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task Action_Failure_Clears_The_Exact_Context_Before_Returning_It()
     {
         KevlarContext? captured = null;
@@ -194,6 +194,7 @@ public class CallerContextTests
     }
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task Success_Clears_Caller_Seeded_Properties_Before_Pooling()
     {
         KevlarContext? captured = null;

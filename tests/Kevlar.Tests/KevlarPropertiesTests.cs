@@ -1,6 +1,5 @@
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class KevlarPropertiesTests
 {
     private static readonly KevlarKey<int> ValueKey = new("value");
@@ -105,6 +104,7 @@ public class KevlarPropertiesTests
     }
 
     [Test]
+    [NotInParallel] // Inspects a context after it returns to the process-wide pool, where any test can rent it.
     public async Task Returned_Properties_Reject_Remove_And_Contains_In_Debug_Builds()
     {
         KevlarProperties? retained = null;

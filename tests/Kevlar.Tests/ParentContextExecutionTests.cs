@@ -2,7 +2,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kevlar.Tests;
 
-[NotInParallel]
 public class ParentContextExecutionTests
 {
     private static readonly KevlarKey<string> RequestId = new("request-id");

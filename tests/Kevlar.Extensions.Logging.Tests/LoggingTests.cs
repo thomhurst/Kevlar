@@ -15,7 +15,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Retry_Logs_Attempt_Delay_And_Exception_Type()
     {
         var logger = new FakeLogger();
@@ -40,7 +39,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task WithLogging_On_Typed_And_Untyped_Shields()
     {
         var logger = new FakeLogger();
@@ -55,7 +53,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Retry_With_Result_Logs_Formatted_Result()
     {
         var logger = new FakeLogger();
@@ -77,7 +74,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Timeout_Logs_Duration()
     {
         var logger = new FakeLogger();
@@ -97,7 +93,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Ignored_Timeout_Logs_Elapsed_Duration_At_Warning()
     {
         var logger = new FakeLogger();
@@ -128,7 +123,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Breaker_Opened_Logs_Error_With_State_And_Break_Duration()
     {
         var logger = new FakeLogger();
@@ -149,7 +143,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Breaker_Opened_Logs_Generated_Break_Duration()
     {
         var logger = new FakeLogger();
@@ -170,7 +163,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Open_Circuit_Rejection_Uses_A_Rejection_Event()
     {
         var logger = new FakeLogger();
@@ -197,7 +189,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Hedge_And_Fallback_Log_Their_Stable_Event_Ids()
     {
         var logger = new FakeLogger();
@@ -226,7 +217,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Hedge_Attempt_Losers_Log_At_Outcome_Aware_Levels()
     {
         var logger = new FakeLogger();
@@ -264,7 +254,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Hedge_Logs_The_Effective_Delay()
     {
         var logger = new FakeLogger();
@@ -311,7 +300,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task RateLimit_And_Concurrency_Rejections_Log()
     {
         var logger = new FakeLogger();
@@ -353,7 +341,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Callback_Error_Logs_Error_Without_Replacing_User_Callback()
     {
         var logger = new FakeLogger();
@@ -397,7 +384,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task SeverityProvider_Overrides_Level_And_None_Skips_Formatting()
     {
         var logger = new FakeLogger();
@@ -440,7 +426,6 @@ public class LoggingTests
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    [NotInParallel]
     public async Task SeverityProvider_Can_Preserve_Retry_Default_With_Or_Without_Result(bool resultBased)
     {
         var logger = new FakeLogger();
@@ -484,7 +469,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Logging_Chains_When_Called_Twice()
     {
         var first = new FakeLogger();
@@ -502,7 +486,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Scopes_Include_ShieldName_When_Enabled()
     {
         var logger = new FakeLogger();
@@ -518,7 +501,7 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Scope_Disposal_Continues_After_One_Scope_Fails()
     {
         var failure = new TestException("scope");
@@ -549,7 +532,7 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task ResultFormatter_Exception_Is_Swallowed_And_Reported()
     {
         var logger = new FakeLogger();
@@ -585,7 +568,7 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
+    [NotInParallel] // Subscribes to process-wide OnCallbackError, which every test's callback failures reach.
     public async Task Logger_Exception_Is_Swallowed_And_Reported_Once()
     {
         CallbackErrorEvent? reported = null;
@@ -617,7 +600,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Log_Volume_Under_Retry_Storm_Is_Bounded()
     {
         var logger = new FakeLogger();
@@ -634,7 +616,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Zero_Log_Volume_Skips_First_Result_Capture()
     {
         var logger = new FakeLogger();
@@ -659,7 +640,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Result_Based_SeverityProvider_Receives_The_Handled_Result()
     {
         var logger = new FakeLogger();
@@ -678,7 +658,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Result_Independent_SeverityProvider_Runs_Once_Per_Event()
     {
         var logger = new FakeLogger();
@@ -699,7 +678,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Concurrent_Executions_Log_Every_Retry()
     {
         var logger = new FakeLogger();
@@ -717,7 +695,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task SeverityProvider_Preserves_Circuit_Opening_And_Recovery_Levels()
     {
         var logger = new FakeLogger();
@@ -747,7 +724,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Composition_Attaches_Manual_Circuit_Listeners()
     {
         var logger = new FakeLogger();
@@ -772,7 +748,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Composition_Uses_The_Nearest_Circuit_Logging_Observer()
     {
         var outerLogger = new FakeLogger();
@@ -811,7 +786,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Repeated_Logging_Replaces_The_Circuit_Listener_Registration()
     {
         var firstLogger = new FakeLogger();
@@ -832,7 +806,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Rejected_Composition_Does_Not_Change_Circuit_Listener_Metadata()
     {
         var logger = new FakeLogger();
@@ -852,7 +825,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Successful_Composition_Preserves_Source_Circuit_Listener_Metadata()
     {
         var logger = new FakeLogger();
@@ -881,7 +853,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Discarded_Composition_Retires_Its_Circuit_Listener_Metadata()
     {
         var logger = new FakeLogger();
@@ -905,7 +876,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task TimeProvider_Copy_Retains_Derived_Circuit_Listener_Metadata()
     {
         var logger = new FakeLogger();
@@ -930,7 +900,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Isolated_Logs_Error()
     {
         var logger = new FakeLogger();
@@ -954,7 +923,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Naming_A_Logged_Shield_Refreshes_Manual_Circuit_Metadata()
     {
         var logger = new FakeLogger();
@@ -973,7 +941,6 @@ public class LoggingTests
     }
 
     [Test]
-    [NotInParallel]
     public async Task Breaker_Appended_After_Logging_Logs_Manual_Isolation()
     {
         var logger = new FakeLogger();

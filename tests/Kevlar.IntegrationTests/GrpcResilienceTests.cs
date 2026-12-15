@@ -13,7 +13,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kevlar.IntegrationTests;
 
-[NotInParallel]
 public class GrpcResilienceTests
 {
     [Test]
