@@ -62,6 +62,9 @@ jobs:
     name: Model tests
     needs: changes
     if: needs.changes.outputs.model == 'true'
+    permissions:
+      contents: read
+      pull-requests: write # TUnit publishes its HTML report to the pull request
     uses: ./.github/workflows/model-tests.yml
 
   stress-smoke:
@@ -98,6 +101,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: write # TUnit publishes its HTML report to the pull request
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -113,6 +117,8 @@ jobs:
             11.0.x
 
       - name: Run allocation gates
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet run --project tests/Kevlar.AllocationTests -c Release -f net10.0 -- --timeout 5m --minimum-expected-tests 3 --zero-tests-policy strict
           dotnet run --project tests/Kevlar.AllocationTests -c Release -f net11.0 -- --timeout 5m --minimum-expected-tests 3 --zero-tests-policy strict
@@ -209,6 +215,9 @@ jobs:
         os: [ubuntu-latest, windows-latest]
 
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      pull-requests: write # TUnit publishes its HTML report to the pull request
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -254,6 +263,8 @@ jobs:
 
       - name: Unit tests
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet run --project tests/Kevlar.Tests -c Release -f net10.0 --no-build -- --timeout 5m --minimum-expected-tests 750 --zero-tests-policy strict --report-trx --report-trx-filename unit-net10.trx --results-directory "${{ github.workspace }}/artifacts/test-results/unit"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -261,29 +272,43 @@ jobs:
 
       - name: Chaos tests
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet run --project tests/Kevlar.Chaos.Tests -c Release -f net10.0 --no-build -- --timeout 5m --minimum-expected-tests 25 --zero-tests-policy strict --report-trx --report-trx-filename chaos-net10.trx --results-directory "${{ github.workspace }}/artifacts/test-results/chaos"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --project tests/Kevlar.Chaos.Tests -c Release -f net11.0 --no-build -- --timeout 5m --minimum-expected-tests 25 --zero-tests-policy strict --report-trx --report-trx-filename chaos-net11.trx --results-directory "${{ github.workspace }}/artifacts/test-results/chaos"
 
       - name: Compatibility asset tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet run --project tests/Kevlar.NetStandard.Tests -c Release -f net10.0 --no-build -- --timeout 5m --minimum-expected-tests 10 --zero-tests-policy strict --report-trx --report-trx-filename netstandard.trx --results-directory "${{ github.workspace }}/artifacts/test-results/netstandard"
 
       - name: .NET Framework compatibility asset tests
         if: matrix.os == 'windows-latest'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet run --project tests/Kevlar.NetStandard.Tests -c Release -f net48 --no-build
 
       - name: Modern gRPC compatibility asset tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet run --project tests/Kevlar.NetStandard21.Tests -c Release --no-build -- --timeout 5m --minimum-expected-tests 4 --zero-tests-policy strict --report-trx --report-trx-filename netstandard21.trx --results-directory "${{ github.workspace }}/artifacts/test-results/netstandard21"
 
       - name: Integration tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet run --project tests/Kevlar.IntegrationTests -c Release --no-build -- --timeout 5m --minimum-expected-tests 100 --zero-tests-policy strict --report-trx --report-trx-filename integration.trx --results-directory "${{ github.workspace }}/artifacts/test-results/integration"
 
       - name: Analyzer tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet run --project tests/Kevlar.Analyzers.Tests -c Release --no-build -- --timeout 5m --minimum-expected-tests 65 --zero-tests-policy strict --report-trx --report-trx-filename analyzers.trx --results-directory "${{ github.workspace }}/artifacts/test-results/analyzers"
 
       - name: Testing package tests
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet run --project tests/Kevlar.Testing.Tests -c Release -f net10.0 --no-build -- --timeout 5m --minimum-expected-tests 45 --zero-tests-policy strict --report-trx --report-trx-filename testing-net10.trx --results-directory "${{ github.workspace }}/artifacts/test-results/testing"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -291,6 +316,8 @@ jobs:
 
       - name: Rate limiting adapter tests
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet run --project tests/Kevlar.Extensions.RateLimiting.Tests -c Release -f net10.0 --no-build -- --timeout 5m --minimum-expected-tests 20 --zero-tests-policy strict --report-trx --report-trx-filename rate-limiting-net10.trx --results-directory "${{ github.workspace }}/artifacts/test-results/rate-limiting"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -298,6 +325,8 @@ jobs:
 
       - name: Logging integration tests
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet run --project tests/Kevlar.Extensions.Logging.Tests -c Release -f net10.0 --no-build -- --timeout 5m --minimum-expected-tests 19 --zero-tests-policy strict --report-trx --report-trx-filename logging-net10.trx --results-directory "${{ github.workspace }}/artifacts/test-results/logging"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -305,11 +334,15 @@ jobs:
 
       - name: Tracing integration tests
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet run --project tests/Kevlar.Extensions.Tracing.Tests -c Release -f net10.0 --no-build -- --timeout 5m --minimum-expected-tests 20 --zero-tests-policy strict --report-trx --report-trx-filename tracing-net10.trx --results-directory "${{ github.workspace }}/artifacts/test-results/tracing"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --project tests/Kevlar.Extensions.Tracing.Tests -c Release -f net11.0 --no-build -- --timeout 5m --minimum-expected-tests 20 --zero-tests-policy strict --report-trx --report-trx-filename tracing-net11.trx --results-directory "${{ github.workspace }}/artifacts/test-results/tracing"
       - name: Outage measurement accounting tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet run --project tests/Kevlar.OutageTests.Tests -c Release --no-build -- --timeout 5m --minimum-expected-tests 4 --zero-tests-policy strict --report-trx --report-trx-filename outage.trx --results-directory "${{ github.workspace }}/artifacts/test-results/outage"
 
       - name: Upload test reports

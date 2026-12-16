@@ -21,6 +21,9 @@ jobs:
   model-sweep:
     name: Deterministic model sweep
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # TUnit publishes its HTML report to the pull request
     timeout-minutes: 15
     env:
       KEVLAR_MODEL_SWEEP_SEEDS: ${{ github.event.inputs.seed_count || '250' }}
@@ -39,4 +42,6 @@ jobs:
         run: dotnet build Kevlar.slnx -c Release
 
       - name: Run deterministic model sweep
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet run --project tests/Kevlar.Tests -c Release -f net10.0 --no-build -- --timeout 10m --minimum-expected-tests 5 --zero-tests-policy strict --treenode-filter "/*/*/StrategyModelTests/*"
