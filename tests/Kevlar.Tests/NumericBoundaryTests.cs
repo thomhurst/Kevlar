@@ -93,6 +93,18 @@ public class NumericBoundaryTests
         await AssertOutOfRangeAsync(
             () => Shield.Hedge(1, TimeSpan.MaxValue),
             "delay");
+        await AssertConfigurationErrorAsync(
+            () => Shield.Hedge(options => options.Delay = TimeSpan.MaxValue),
+            "HedgeOptions.Delay",
+            "must not exceed the runtime timer limit");
+        await AssertConfigurationErrorAsync(
+            () => Shield.For<int>().Hedge(options => options.Delay = TimeSpan.MaxValue),
+            "HedgeOptions.Delay",
+            "must not exceed the runtime timer limit");
+        await AssertConfigurationErrorAsync(
+            () => Shield.Hedge(options => options.MaxHedgedAttempts = -1),
+            "HedgeOptions.MaxHedgedAttempts",
+            "must be non-negative");
     }
 
     [Test]

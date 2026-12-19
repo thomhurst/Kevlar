@@ -8,6 +8,7 @@ public class HedgingActionGeneratorTests
     private static readonly KevlarKey<int> GeneratedContextRemoval = new("generated-context-removal");
     private static readonly KevlarKey<int> GeneratedContextWrite = new("generated-context-write");
     private static readonly KevlarKey<int> OriginalContextWrite = new("original-context-write");
+    private static readonly KevlarKey<int> OriginalCallWrite = new("original-call-write");
     private static readonly KevlarKey<ThrowingEquality> ThrowingEqualityKey = new("throwing-equality");
 
     [Test]
@@ -788,6 +789,148 @@ public class HedgingActionGeneratorTests
     }
 
     [Test]
+    [Arguments(0)]
+    [Arguments(1)]
+    public async Task Returned_Original_Result_Keeps_Its_Context_Writes_And_Is_Not_Disposed(int selectedCall)
+    {
+        var leases = new List<EquivalentLease>();
+        var attempts = 0;
+        var observedCall = -1;
+        var shield = Shield.For<EquivalentLease>().Hedge(options =>
+        {
+            options.MaxHedgedAttempts = 1;
+            options.Delay = Timeout.InfiniteTimeSpan;
+            options.ActionGenerator = hedge => async token =>
+            {
+                var first = await hedge.OriginalAction(token);
+                var second = await hedge.OriginalAction(token);
+                return selectedCall == 0 ? first : second;
+            };
+        });
+
+        // Both original calls return equal but distinct results, so only identity tells them apart.
+        var result = await shield.ExecuteWithContextAsync(
+            0,
+            static (_, _) =>
+            {
+            },
+            (_, context) =>
+            {
+                var attempt = Interlocked.Increment(ref attempts);
+                if (attempt == 1)
+                {
+                    return ValueTask.FromException<EquivalentLease>(new InvalidOperationException("primary"));
+                }
+
+                var call = attempt - 2;
+                context.Properties.Set(OriginalCallWrite, call);
+                var lease = new EquivalentLease();
+                leases.Add(lease);
+                return new ValueTask<EquivalentLease>(lease);
+            },
+            (_, properties) => observedCall = properties.GetOrDefault(OriginalCallWrite, -1));
+
+        await Assert.That(leases.Count).IsEqualTo(2);
+        await Assert.That(ReferenceEquals(result, leases[selectedCall])).IsTrue();
+        await Assert.That(result.IsDisposed).IsFalse();
+        await Assert.That(leases[1 - selectedCall].IsDisposed).IsTrue();
+        await Assert.That(observedCall).IsEqualTo(selectedCall);
+    }
+
+    [Test]
+    public async Task Rethrown_Original_Failure_Keeps_The_Context_Writes_Of_The_Call_That_Raised_It()
+    {
+        var attempts = 0;
+        var observedCall = -1;
+        var shield = Shield.For<int>().Hedge(options =>
+        {
+            options.MaxHedgedAttempts = 1;
+            options.Delay = Timeout.InfiniteTimeSpan;
+            options.ActionGenerator = hedge => async token =>
+            {
+                var failures = new List<Exception>();
+                for (var call = 0; call < 2; call++)
+                {
+                    try
+                    {
+                        await hedge.OriginalAction(token);
+                    }
+                    catch (InvalidOperationException exception)
+                    {
+                        failures.Add(exception);
+                    }
+                }
+
+                return await Task.FromException<int>(failures[0]);
+            };
+        });
+
+        var exception = await Assert.That(async () => await shield.ExecuteWithContextAsync(
+                0,
+                static (_, _) =>
+                {
+                },
+                (_, context) =>
+                {
+                    var attempt = Interlocked.Increment(ref attempts);
+                    if (attempt == 1)
+                    {
+                        return ValueTask.FromException<int>(new InvalidOperationException("primary"));
+                    }
+
+                    var call = attempt - 2;
+                    context.Properties.Set(OriginalCallWrite, call);
+                    return ValueTask.FromException<int>(new InvalidOperationException($"original {call}"));
+                },
+                (_, properties) => observedCall = properties.GetOrDefault(OriginalCallWrite, -1)))
+            .Throws<InvalidOperationException>();
+
+        await Assert.That(exception!.Message).IsEqualTo("original 0");
+        await Assert.That(attempts).IsEqualTo(3);
+        await Assert.That(observedCall).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Original_Result_Completing_After_The_Attempt_Is_Disposed()
+    {
+        var releaseOriginal = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var selectedLease = new EquivalentLease();
+        var lateLease = new EquivalentLease();
+        Task<EquivalentLease>? originalTask = null;
+        var attempts = 0;
+        var shield = Shield.For<EquivalentLease>().Hedge(options =>
+        {
+            options.MaxHedgedAttempts = 1;
+            options.Delay = Timeout.InfiniteTimeSpan;
+            options.ActionGenerator = hedge => token =>
+            {
+                originalTask = hedge.OriginalAction(token).AsTask();
+                return new ValueTask<EquivalentLease>(selectedLease);
+            };
+        });
+
+        var result = await shield.ExecuteAsync(async _ =>
+        {
+            if (Interlocked.Increment(ref attempts) == 1)
+            {
+                throw new InvalidOperationException("primary");
+            }
+
+            await releaseOriginal.Task;
+            return lateLease;
+        });
+
+        await Assert.That(ReferenceEquals(result, selectedLease)).IsTrue();
+        await Assert.That(lateLease.IsDisposed).IsFalse();
+
+        releaseOriginal.SetResult();
+        await Assert.That(ReferenceEquals(await originalTask!, lateLease)).IsTrue();
+        await Assert.That(lateLease.IsDisposed).IsTrue();
+        await Assert.That(selectedLease.IsDisposed).IsFalse();
+    }
+
+    [Test]
     public async Task Concurrent_Original_Actions_With_The_Same_Token_Use_Distinct_Contexts()
     {
         var observer = new ContextIdentityObserver();
@@ -1164,6 +1307,22 @@ public class HedgingActionGeneratorTests
 
             return await next.InvokeAsync(context);
         }
+    }
+
+    // Every instance equals every other, so a result can only be matched to its call by identity.
+    private sealed class EquivalentLease : IDisposable, IEquatable<EquivalentLease>
+    {
+        private int _disposed;
+
+        public bool IsDisposed => Volatile.Read(ref _disposed) != 0;
+
+        public void Dispose() => Interlocked.Exchange(ref _disposed, 1);
+
+        public bool Equals(EquivalentLease? other) => other is not null;
+
+        public override bool Equals(object? obj) => obj is EquivalentLease other && Equals(other);
+
+        public override int GetHashCode() => 0;
     }
 
     private sealed class ThrowingEquality : IEquatable<ThrowingEquality>

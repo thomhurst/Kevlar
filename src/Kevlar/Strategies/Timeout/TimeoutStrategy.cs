@@ -107,7 +107,7 @@ internal sealed class TimeoutStrategy : Strategy
             : CancellationTokenSource.CreateLinkedTokenSource(priorToken);
         ITimer? timer = null;
         // Initialized so that mutants that remove an assignment or the rethrow still compile;
-        // otherwise mutation testing drops every mutant in this method (Safe Mode).
+        // otherwise a mutation tool cannot score any mutant in this method.
         ValueTask<Outcome<T>> execution = default;
         var trackDeadline = !context.SuppressDeadlineTracking || KevlarTelemetry.HasContextListeners
             || KevlarMetricEnrichment.HasEnrichers;

@@ -77,7 +77,6 @@ internal sealed class HedgeActionGeneratorAdapter
     {
         public async ValueTask Invoke(CancellationToken cancellationToken)
         {
-            // Stryker disable once all: ConfigureAwait is execution-context policy, not outcome behavior.
             _ = await action(cancellationToken).ConfigureAwait(false);
         }
     }
@@ -86,7 +85,6 @@ internal sealed class HedgeActionGeneratorAdapter
     {
         public async ValueTask<Nothing> Invoke(CancellationToken cancellationToken)
         {
-            // Stryker disable once all: ConfigureAwait is execution-context policy, not outcome behavior.
             await action(cancellationToken).ConfigureAwait(false);
             return Nothing.Value;
         }

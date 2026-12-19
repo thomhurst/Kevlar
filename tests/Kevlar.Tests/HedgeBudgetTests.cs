@@ -65,6 +65,41 @@ public class HedgeBudgetTests
     }
 
     [Test]
+    public async Task Exhausted_Budget_Skips_The_Hedge_Notification()
+    {
+        var budget = new RetryBudget(maxTokens: 2, tokenRatio: 1);
+        _ = await Shield.Retry(options =>
+            {
+                options.Budget = budget;
+                options.Backoff = Backoff.None;
+            })
+            .ExecuteOutcomeAsync<int>(static _ => ValueTask.FromException<int>(new IOException()));
+        await Assert.That(budget.AllowsAdditionalAttempt).IsFalse();
+        var notifications = 0;
+        var attempts = 0;
+        var shield = Shield.Hedge(options =>
+        {
+            options.Budget = budget;
+            options.Delay = Timeout.InfiniteTimeSpan;
+            options.OnHedge = _ =>
+            {
+                Interlocked.Increment(ref notifications);
+                return default;
+            };
+        });
+
+        var outcome = await shield.ExecuteOutcomeAsync<int>(_ =>
+        {
+            Interlocked.Increment(ref attempts);
+            return ValueTask.FromException<int>(new IOException("primary"));
+        });
+
+        await Assert.That(outcome.Exception).IsTypeOf<IOException>();
+        await Assert.That(attempts).IsEqualTo(1);
+        await Assert.That(notifications).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task Exhaustion_Keeps_A_Running_Contender_And_Refunds_Its_Success()
     {
         var budget = new RetryBudget(maxTokens: 2, tokenRatio: 1);

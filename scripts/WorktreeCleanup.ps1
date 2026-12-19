@@ -45,7 +45,6 @@ foreach ($directory in @(
     'Release',
     'Releases',
     'results',
-    'StrykerOutput',
     'temptest',
     'TestResults',
     'Win32',
@@ -63,6 +62,9 @@ $script:DisposableWorktreeScopedDirectories = @(
     'docs/playwright-report',
     'docs/test-results',
     'BenchmarkResults',
+    # Mutato reports and detached runs; .mutato/config.json stays tracked.
+    '.mutato/reports',
+    '.mutato/runs',
     # Root-level SDK installs and agent scratch space.
     '.dotnet',
     '.tmp'
