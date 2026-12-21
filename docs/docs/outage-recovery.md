@@ -8,7 +8,7 @@ sidebar_label: Outage and recovery
 
 An open-loop load generator exercises Kevlar against an in-process asynchronous dependency. Each composition gets fresh strategy state and the same healthy, slowdown, outage, and recovery schedule. These measurements describe the configured simulation, not production capacity or a comparison with another library.
 
-Measured 2026-12-15T03:11:36.9247799+00:00 at commit `9887cf88fd1335b47791a568daf5d9fc5ed9560d`.
+Measured 2026-12-21T16:38:02.8656385+00:00 at commit `c70c59f3844fdc2473ef03d25bfd42fc5c0c54be`.
 
 ## Request outcomes and latency
 
@@ -18,22 +18,22 @@ Latency starts at the scheduled arrival, including scheduler delay and queue tim
 
 | Composition | Phase | Offered | Success / failed | p95 / p99 ms | Success p99 ms | Scheduler p99 ms |
 |---|---|---:|---:|---:|---:|---:|
-| retry | healthy | 3000 | 3000 / 0 | 6.51 / 7.20 | 7.20 | 2.12 |
-| retry | slowdown | 3000 | 3000 / 0 | 302.34 / 302.52 | 302.52 | 2.14 |
-| retry | outage | 3000 | 4 / 2996 | 62.63 / 63.29 | 46.39 | 2.13 |
-| retry | recovery | 3000 | 3000 / 0 | 6.16 / 6.68 | 6.68 | 1.58 |
-| retry-breaker | healthy | 3000 | 3000 / 0 | 6.53 / 6.77 | 6.77 | 1.67 |
-| retry-breaker | slowdown | 3000 | 3000 / 0 | 302.07 / 302.57 | 302.57 | 1.73 |
-| retry-breaker | outage | 3000 | 0 / 3000 | 2.15 / 21.58 | not observed | 2.14 |
-| retry-breaker | recovery | 3000 | 2998 / 2 | 6.54 / 7.13 | 7.13 | 2.03 |
-| limit-retry-breaker | healthy | 3000 | 3000 / 0 | 6.51 / 6.58 | 6.58 | 1.46 |
-| limit-retry-breaker | slowdown | 3000 | 1600 / 1400 | 596.28 / 600.84 | 854.68 | 1.47 |
-| limit-retry-breaker | outage | 3000 | 0 / 3000 | 2.14 / 21.08 | not observed | 2.14 |
-| limit-retry-breaker | recovery | 3000 | 2989 / 11 | 6.99 / 7.12 | 7.12 | 2.02 |
-| limit-hedge-breaker | healthy | 3000 | 3000 / 0 | 6.81 / 7.08 | 7.08 | 1.99 |
-| limit-hedge-breaker | slowdown | 3000 | 3000 / 0 | 52.21 / 52.34 | 52.34 | 1.43 |
-| limit-hedge-breaker | outage | 3000 | 0 / 3000 | 1.42 / 21.03 | not observed | 1.44 |
-| limit-hedge-breaker | recovery | 3000 | 2993 / 7 | 7.09 / 7.19 | 7.19 | 2.10 |
+| retry | healthy | 3000 | 3000 / 0 | 6.36 / 6.98 | 6.98 | 1.82 |
+| retry | slowdown | 3000 | 3000 / 0 | 302.55 / 303.12 | 303.12 | 2.11 |
+| retry | outage | 3000 | 3 / 2997 | 62.92 / 64.28 | 45.43 | 2.10 |
+| retry | recovery | 3000 | 3000 / 0 | 6.73 / 7.12 | 7.12 | 2.00 |
+| retry-breaker | healthy | 3000 | 3000 / 0 | 6.74 / 7.08 | 7.08 | 1.95 |
+| retry-breaker | slowdown | 3000 | 3000 / 0 | 302.35 / 302.93 | 302.93 | 2.02 |
+| retry-breaker | outage | 3000 | 0 / 3000 | 2.01 / 21.38 | not observed | 2.01 |
+| retry-breaker | recovery | 3000 | 2948 / 52 | 6.82 / 7.02 | 7.02 | 1.91 |
+| limit-retry-breaker | healthy | 3000 | 3000 / 0 | 6.63 / 7.29 | 7.29 | 2.16 |
+| limit-retry-breaker | slowdown | 3000 | 1600 / 1400 | 596.81 / 830.16 | 840.66 | 1.49 |
+| limit-retry-breaker | outage | 3000 | 0 / 3000 | 1.44 / 20.96 | not observed | 1.48 |
+| limit-retry-breaker | recovery | 3000 | 2990 / 10 | 6.60 / 6.64 | 6.64 | 1.51 |
+| limit-hedge-breaker | healthy | 3000 | 3000 / 0 | 6.16 / 7.25 | 7.25 | 2.15 |
+| limit-hedge-breaker | slowdown | 3000 | 3000 / 0 | 51.31 / 52.18 | 52.18 | 1.12 |
+| limit-hedge-breaker | outage | 3000 | 0 / 3000 | 1.10 / 20.86 | not observed | 1.11 |
+| limit-hedge-breaker | recovery | 3000 | 2958 / 42 | 6.15 / 6.78 | 6.79 | 1.64 |
 
 </div>
 
@@ -47,20 +47,20 @@ Submitted means accepted by the harness. Admitted means at least one dependency 
 |---|---|---:|---:|---:|---:|---:|
 | retry | healthy | 3000 / 3000 | 0 / 0 / 0 | 3000 | 1.00 | 1.00 |
 | retry | slowdown | 3000 / 3000 | 0 / 0 / 0 | 3000 | 1.00 | 1.00 |
-| retry | outage | 3000 / 3000 | 0 / 0 / 0 | 8999 | 3.00 | 3.00 |
+| retry | outage | 3000 / 3000 | 0 / 0 / 0 | 8998 | 3.00 | 3.00 |
 | retry | recovery | 3000 / 3000 | 0 / 0 / 0 | 3000 | 1.00 | 1.00 |
 | retry-breaker | healthy | 3000 / 3000 | 0 / 0 / 0 | 3000 | 1.00 | 1.00 |
 | retry-breaker | slowdown | 3000 / 3000 | 0 / 0 / 0 | 3000 | 1.00 | 1.00 |
-| retry-breaker | outage | 3000 / 66 | 0 / 0 / 2994 | 79 | 0.03 | 1.20 |
-| retry-breaker | recovery | 3000 / 2998 | 0 / 0 / 2 | 2998 | 1.00 | 1.00 |
+| retry-breaker | outage | 3000 / 65 | 0 / 0 / 2997 | 73 | 0.02 | 1.12 |
+| retry-breaker | recovery | 3000 / 2948 | 0 / 0 / 52 | 2948 | 0.98 | 1.00 |
 | limit-retry-breaker | healthy | 3000 / 3000 | 0 / 0 / 0 | 3000 | 1.00 | 1.00 |
-| limit-retry-breaker | slowdown | 3000 / 1608 | 0 / 1384 / 14 | 1615 | 0.54 | 1.00 |
-| limit-retry-breaker | outage | 3000 / 56 | 0 / 3 / 2997 | 56 | 0.02 | 1.00 |
-| limit-retry-breaker | recovery | 3000 / 2989 | 0 / 0 / 11 | 2989 | 1.00 | 1.00 |
+| limit-retry-breaker | slowdown | 3000 / 1611 | 0 / 1384 / 11 | 1623 | 0.54 | 1.01 |
+| limit-retry-breaker | outage | 3000 / 56 | 0 / 4 / 2996 | 56 | 0.02 | 1.00 |
+| limit-retry-breaker | recovery | 3000 / 2990 | 0 / 0 / 10 | 2990 | 1.00 | 1.00 |
 | limit-hedge-breaker | healthy | 3000 / 3000 | 0 / 0 / 0 | 3000 | 1.00 | 1.00 |
 | limit-hedge-breaker | slowdown | 3000 / 3000 | 0 / 0 / 0 | 6000 | 2.00 | 2.00 |
-| limit-hedge-breaker | outage | 3000 / 73 | 0 / 0 / 2996 | 77 | 0.03 | 1.05 |
-| limit-hedge-breaker | recovery | 3000 / 2993 | 0 / 0 / 7 | 2993 | 1.00 | 1.00 |
+| limit-hedge-breaker | outage | 3000 / 70 | 0 / 0 / 2997 | 73 | 0.02 | 1.04 |
+| limit-hedge-breaker | recovery | 3000 / 2958 | 0 / 0 / 42 | 2958 | 0.99 | 1.00 |
 
 </div>
 
@@ -75,9 +75,9 @@ Cancelled attempts include cancelled hedge losers. Cleanup delay is measured aft
 | Composition | Recovery ms | Cancelled | Losers pending at caller completion | Cleanup p99 / max ms | Peak logical / downstream | Active after drain |
 |---|---:|---:|---:|---:|---:|---:|
 | retry | 250.00 | 0 | 0 | 0.00 / 0.00 | 31 / 31 | 0 |
-| retry-breaker | 500.00 | 0 | 0 | 0.00 / 0.00 | 31 / 31 | 0 |
+| retry-breaker | 1000.00 | 0 | 0 | 0.00 / 0.00 | 31 / 31 | 0 |
 | limit-retry-breaker | 500.00 | 0 | 0 | 0.00 / 0.00 | 33 / 16 | 0 |
-| limit-hedge-breaker | 500.00 | 3011 | 3011 | 20.69 / 21.10 | 7 / 12 | 0 |
+| limit-hedge-breaker | 750.00 | 3009 | 3009 | 20.87 / 67.63 | 10 / 18 | 0 |
 
 </div>
 
