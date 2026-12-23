@@ -49,10 +49,10 @@
       "tinypool": "^2.2.0"
     },
     "copy-webpack-plugin": {
-      "serialize-javascript": "^7.1.5"
+      "serialize-javascript": "^7.1.6"
     },
     "css-minimizer-webpack-plugin": {
-      "serialize-javascript": "^7.1.5"
+      "serialize-javascript": "^7.1.6"
     },
     "sockjs": {
       "uuid": "^11.1.1"
