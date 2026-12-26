@@ -46,6 +46,30 @@ public class ContextAwarePredicateTests
     }
 
     [Test]
+    public async Task Hedge_Predicate_Receives_The_Hedge_Strategy_Index_For_Every_Attempt()
+    {
+        var observed = new System.Collections.Concurrent.ConcurrentQueue<HandlingEvent>();
+        var shield = Shield.Timeout(TimeSpan.FromMinutes(1))
+            .WhenContext(handling =>
+            {
+                observed.Enqueue(handling);
+                return true;
+            })
+            .Hedge(1, Timeout.InfiniteTimeSpan);
+
+        await Assert.That(async () => await shield.ExecuteAsync<int>(
+                static _ => ValueTask.FromException<int>(new InvalidOperationException())))
+            .Throws<InvalidOperationException>();
+
+        var events = observed.ToArray();
+        await Assert.That(events.Length).IsEqualTo(2);
+        await Assert.That(events[0].AttemptNumber).IsEqualTo(0);
+        await Assert.That(events[0].StrategyIndex).IsEqualTo(1);
+        await Assert.That(events[1].AttemptNumber).IsEqualTo(1);
+        await Assert.That(events[1].StrategyIndex).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task Predicate_Attempt_Is_Zero_For_Non_Attempting_Strategies()
     {
         var attempts = new List<int>();

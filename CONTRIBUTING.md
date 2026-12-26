@@ -58,16 +58,20 @@ dotnet reportgenerator '-reports:artifacts/coverage/raw/*.cobertura.xml' '-targe
 ./.github/scripts/Assert-Coverage.ps1 -Report artifacts/coverage/report/Cobertura.xml -MinimumLinePercent 94 -MinimumBranchPercent 89
 ```
 
-Core strategy mutation testing runs on its scheduled workflow and on demand. The Stryker
-configuration, report threshold, and break threshold live under `src/Kevlar`; the audited baseline
-and surviving mutations are documented in `.github/mutation-baseline.md`.
+Core strategy mutation testing runs [Mutato](https://mutato.dev) on its scheduled workflow and on
+demand. The Mutato configuration, report threshold, and break threshold live in
+`.mutato/config.json`; the audited baseline and surviving mutations are documented in
+`.github/mutation-baseline.md`. Reports are written to `.mutato/reports/`.
 
 ```powershell
 dotnet tool restore
-Push-Location src/Kevlar
-dotnet stryker --config-file stryker-config.json
-Pop-Location
+dotnet mutato
 ```
+
+To check only the strategy code changed on your branch, run `dotnet mutato --since origin/main`.
+A detached run (`dotnet mutato run --detach --all`) can be followed with `dotnet mutato status`;
+`dotnet mutato survivors` then lists its survivors with stable handles, and after adding tests
+`dotnet mutato recheck <handles>` re-scores just those mutants.
 
 ## Performance changes
 
