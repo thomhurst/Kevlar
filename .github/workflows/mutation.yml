@@ -16,7 +16,7 @@ jobs:
   strategies:
     name: Core strategies
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -31,15 +31,16 @@ jobs:
       - name: Restore tools
         run: dotnet tool restore
 
+      # The scheduled run is a full refresh: --no-reuse re-runs every mutant instead of
+      # taking verdicts from an earlier run's history, so the score measures today's sources.
       - name: Test strategy mutants
-        working-directory: src/Kevlar
-        run: dotnet stryker --config-file stryker-config.json
+        run: dotnet mutato --plain --no-reuse --no-history
 
       - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mutation-report
-          path: src/Kevlar/StrykerOutput/**/reports/
+          path: .mutato/reports/
           if-no-files-found: error
           retention-days: 14

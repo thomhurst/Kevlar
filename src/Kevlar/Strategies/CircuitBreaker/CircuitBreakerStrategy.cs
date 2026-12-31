@@ -94,7 +94,8 @@ internal sealed class CircuitBreakerStrategy : Strategy
         }
 
         var execution = next.InvokeAsync(context);
-        // Stryker disable once all: Route selection is performance-only; both branches call Complete.
+        // Route selection is performance-only and both branches call Complete,
+        // so a mutant that forces this condition is equivalent.
         return execution.IsCompletedSuccessfully
             ? new ValueTask<Outcome<T>>(Complete(execution.Result, context, admissionGeneration))
             : AwaitOutcomeAsync(execution, context, admissionGeneration);
@@ -112,7 +113,6 @@ internal sealed class CircuitBreakerStrategy : Strategy
         KevlarContext context,
         long admissionGeneration)
     {
-        // Stryker disable once all: ConfigureAwait is execution-context policy, not outcome behavior.
         var outcome = await execution.ConfigureAwait(false);
         return Complete(outcome, context, admissionGeneration);
     }
